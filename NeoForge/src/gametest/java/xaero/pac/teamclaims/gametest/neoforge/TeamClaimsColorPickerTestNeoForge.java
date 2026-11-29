@@ -52,4 +52,14 @@ public final class TeamClaimsColorPickerTestNeoForge {
         TeamClaimsColorPickerTestCases.layoutFitsSmallAndLargeScreens(helper);
     }
 
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void doneThroughTheClientStorage(GameTestHelper helper) {
+        TeamClaimsColorPickerTestCases.doneThroughTheClientStorage(helper);
+    }
+
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void configChangedMeanwhileThroughTheClientStorage(GameTestHelper helper) {
+        TeamClaimsColorPickerTestCases.configChangedMeanwhileThroughTheClientStorage(helper);
+    }
+
 }

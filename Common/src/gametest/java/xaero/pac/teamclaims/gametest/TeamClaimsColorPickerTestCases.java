@@ -9,9 +9,17 @@ import xaero.pac.client.gui.picker.ClaimColorPickerSave;
 import xaero.pac.client.gui.picker.ClaimColorPickerSave.Option;
 import xaero.pac.client.gui.picker.ClaimColorPickerSave.Status;
 import xaero.pac.client.gui.picker.ClaimColorPickerSave.Write;
+import xaero.pac.client.player.config.PlayerConfigClientStorage;
+import xaero.pac.client.player.config.PlayerConfigOptionClientStorage;
+import xaero.pac.client.player.config.PlayerConfigStringableOptionClientStorage;
 import xaero.pac.common.claims.util.ClaimColors;
+import xaero.pac.common.server.player.config.PlayerConfigOptionSpec;
+import xaero.pac.common.server.player.config.api.PlayerConfigType;
+import xaero.pac.common.server.player.config.api.v2.IPlayerConfigOptionSpecAPI;
+import xaero.pac.common.server.player.config.api.v2.PlayerConfigOptions;
 
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -284,6 +292,115 @@ public final class TeamClaimsColorPickerTestCases {
         helper.succeed();
     }
 
+    /**
+     * Done through the client's real option storage, the way the config rows and the packet handler use it: a row write
+     * sets the value in the storage before it is sent, and each value from the server goes through
+     * {@code setCastValue} and {@code countServerValue} (what {@code ClientboundPlayerConfigOptionValuePacket.ClientHandler}
+     * does per entry). Covers saved, refused by the server, refused locally, timeout with the old value put back, another
+     * player's config, values that came before Done, and a second Done after a timeout.
+     */
+    public static void doneThroughTheClientStorage(GameTestHelper helper) {
+        PlayerConfigClientStorage config = clientConfig();
+        PlayerConfigOptionClientStorage<Integer> colour = storage(config, PlayerConfigOptions.CLAIMS_COLOR, 0x123456);
+        PlayerConfigOptionClientStorage<Integer> opacity = storage(config, PlayerConfigOptions.CLAIMS_OPACITY, 40);
+        ClaimColorPickerSave.Replies replies = storageReplies(colour, opacity);
+
+        // a value the server sent before Done (an earlier write, a sync) is not an answer
+        serverSends(colour, 0x123456);
+        ClaimColorPickerModel model = new ClaimColorPickerModel(colour.getValue(), 0x3366CC, null, opacity.getValue(), 100, true, true, true);
+        model.setBlue(0x99);
+        model.setOpacity(55);
+        ClaimColorPickerSave saved = done(model, true, colour, opacity);
+        saved.tick(replies);
+        helper.assertTrue(!saved.isDone(), "expected to wait although the storage already holds the written values");
+        serverSends(colour, 0x123499);
+        serverSends(opacity, 55);
+        saved.tick(replies);
+        helper.assertTrue(saved.isDone() && saved.isAllSaved(), "expected both to be saved after the server's answers");
+
+        // refused by the server: it answers with its old value, which also replaces the value the row set
+        ClaimColorPickerModel refusedModel = new ClaimColorPickerModel(colour.getValue(), 0x3366CC, null, opacity.getValue(), 100, true, true, true);
+        refusedModel.setRed(0);
+        ClaimColorPickerSave refused = done(refusedModel, true, colour, opacity);
+        helper.assertTrue(colour.getValue() == 0x003499, "expected the row to have set the value before sending");
+        serverSends(colour, 0x123499);
+        refused.tick(replies);
+        helper.assertTrue(refused.statusOf(Option.COLOR) == Status.REFUSED && !refused.isAllSaved() && colour.getValue() == 0x123499,
+                "expected a refusal, and the server's value in the storage");
+        helper.assertTrue(refused.lines().size() == 1 && refused.lines().get(0).options().equals(List.of(Option.COLOR)), "expected the refusal to name the colour");
+
+        // refused locally: the row's validator refuses the text, so nothing is set or sent
+        int countBefore = opacity.getServerValueCount();
+        ClaimColorPickerSave local = new ClaimColorPickerSave(true);
+        String tooHigh = spec(PlayerConfigOptions.CLAIMS_OPACITY).getStringWriterCast().apply(101);
+        boolean rowSends = rowAccepts(config, PlayerConfigOptions.CLAIMS_OPACITY, tooHigh);
+        local.sent(new Write(Option.OPACITY, 101, 55), rowSends, countBefore);
+        helper.assertTrue(!rowSends && local.isDone() && local.statusOf(Option.OPACITY) == Status.REFUSED && opacity.getValue() == 55,
+                "expected 101 % to be refused by the row and nothing to change");
+        for (Integer value : new Integer[]{0, 0x010101, 0x123499, 0xFFFFFF})
+            helper.assertTrue(rowAccepts(config, PlayerConfigOptions.CLAIMS_COLOR, spec(PlayerConfigOptions.CLAIMS_COLOR).getStringWriterCast().apply(value))
+                    && spec(PlayerConfigOptions.CLAIMS_COLOR).getCommandInputParser().apply(spec(PlayerConfigOptions.CLAIMS_COLOR).getStringWriterCast().apply(value)).equals(value),
+                    "expected the colour row to take the picker's text for " + hex(value) + " and read back the same value");
+
+        // timeout: no answer within the time, the old value goes back into the storage
+        ClaimColorPickerModel silentModel = new ClaimColorPickerModel(colour.getValue(), 0x3366CC, null, opacity.getValue(), 100, true, true, true);
+        silentModel.setAutomatic();
+        ClaimColorPickerSave silent = done(silentModel, true, colour, opacity);
+        helper.assertTrue(colour.getValue() == 0, "expected the row to have set automatic (0)");
+        for (int tick = 0; tick < ClaimColorPickerSave.TIMEOUT_TICKS; tick++)
+            silent.tick(replies);
+        helper.assertTrue(silent.isDone() && silent.statusOf(Option.COLOR) == Status.NO_REPLY && !silent.isAllSaved(), "expected a timeout");
+        for (Write write : silent.toRevert())
+            colour.setCastValue(write.before());
+        helper.assertTrue(colour.getValue() == 0x123499, "expected the old value back in the storage, got " + colour.getValue());
+
+        // a second Done after the timeout: the late answer to the first one must not be taken as a success
+        silentModel.rebase(colour.getValue(), opacity.getValue());
+        silentModel.setRgb(0x00FF00);
+        ClaimColorPickerSave second = done(silentModel, true, colour, opacity);
+        serverSends(colour, 0);//the late answer to the first Done
+        second.tick(replies);
+        helper.assertTrue(second.statusOf(Option.COLOR) != Status.SAVED, "expected a late answer with another value not to look like success");
+
+        // another player's config: the server never answers the admin, so it is sent but not confirmed
+        ClaimColorPickerModel otherModel = new ClaimColorPickerModel(colour.getValue(), null, null, opacity.getValue(), 100, true, true, true);
+        otherModel.setOpacity(10);
+        ClaimColorPickerSave other = done(otherModel, false, colour, opacity);
+        helper.assertTrue(other.isDone() && other.statusOf(Option.OPACITY) == Status.UNCONFIRMED && other.statusOf(Option.COLOR) == null
+                && !other.isAllSaved() && other.toRevert().isEmpty(), "expected only the opacity, sent but not confirmed");
+        helper.succeed();
+    }
+
+    /**
+     * Before Done writes, the values in the client's storage are compared with the ones the picker started from: a value
+     * the server sent meanwhile (another player, a command, a second screen) stops the write. Without opacity support the
+     * opacity is neither compared nor written.
+     */
+    public static void configChangedMeanwhileThroughTheClientStorage(GameTestHelper helper) {
+        PlayerConfigClientStorage config = clientConfig();
+        PlayerConfigOptionClientStorage<Integer> colour = storage(config, PlayerConfigOptions.CLAIMS_COLOR, 0x123456);
+        PlayerConfigOptionClientStorage<Integer> opacity = storage(config, PlayerConfigOptions.CLAIMS_OPACITY, 40);
+        ClaimColorPickerModel model = new ClaimColorPickerModel(colour.getValue(), null, null, opacity.getValue(), 100, true, true, true);
+        model.setGreen(0);
+        helper.assertTrue(ClaimColorPickerSave.isTargetUnchanged(true, colour.getValue(), opacity.getValue(), model), "expected the write to go ahead");
+        serverSends(opacity, 70);
+        helper.assertTrue(!ClaimColorPickerSave.isTargetUnchanged(true, colour.getValue(), opacity.getValue(), model), "expected no write after the opacity changed");
+        serverSends(opacity, 40);
+        serverSends(colour, 0);
+        helper.assertTrue(!ClaimColorPickerSave.isTargetUnchanged(true, colour.getValue(), opacity.getValue(), model), "expected no write after the colour changed");
+
+        PlayerConfigOptionClientStorage<Integer> plain = storage(clientConfig(), PlayerConfigOptions.CLAIMS_COLOR, 0x123456);
+        ClaimColorPickerModel noOpacity = new ClaimColorPickerModel(plain.getValue(), null, null, null, 100, true, true, false);
+        helper.assertTrue(noOpacity.applyHex("80ABCDEF") == HexResult.INVALID && ClaimColorPickerSave.writes(noOpacity).isEmpty(),
+                "expected 8 digits without opacity support to write nothing");
+        noOpacity.setOpacity(20);
+        noOpacity.setRgb(0xABCDEF);
+        helper.assertTrue(ClaimColorPickerSave.writes(noOpacity).equals(List.of(new Write(Option.COLOR, 0xABCDEF, 0x123456))),
+                "expected only the colour to be written without opacity support");
+        helper.assertTrue(ClaimColorPickerSave.isTargetUnchanged(true, plain.getValue(), null, noOpacity), "expected the hidden opacity not to be compared");
+        helper.succeed();
+    }
+
     // ==================== Helpers ====================
 
     private static ClaimColorPickerModel editable(int colour, int opacity) {
@@ -297,6 +414,65 @@ public final class TeamClaimsColorPickerTestCases {
 
     private static String hex(int value) {
         return String.format("%08X", value);
+    }
+
+
+    @SuppressWarnings("unchecked")
+    private static PlayerConfigOptionSpec<Integer> spec(IPlayerConfigOptionSpecAPI<Integer> option) {
+        return (PlayerConfigOptionSpec<Integer>) option;
+    }
+
+    /**
+     * A main player config of the client, with the client's own option storage (real string validators); built without
+     * the client's config manager, which is client-only code.
+     */
+    private static PlayerConfigClientStorage clientConfig() {
+        return new PlayerConfigClientStorage(null, PlayerConfigType.PLAYER, null, new LinkedHashMap<>(), List.of(), null, new LinkedHashMap<>(), null, null) {
+        };
+    }
+
+    private static PlayerConfigStringableOptionClientStorage<Integer> storage(PlayerConfigClientStorage config, IPlayerConfigOptionSpecAPI<Integer> option, int value) {
+        PlayerConfigStringableOptionClientStorage<Integer> storage = config.getOption(option);
+        storage.setCastValue(value);
+        return storage;
+    }
+
+    /** What the packet handler does with one value from the server. */
+    private static void serverSends(PlayerConfigOptionClientStorage<Integer> storage, Integer value) {
+        storage.setCastValue(value);
+        storage.countServerValue();
+    }
+
+    /** The text check of a main config's row (the validator {@code PlayerConfigScreen} gives the row). */
+    private static boolean rowAccepts(PlayerConfigClientStorage config, IPlayerConfigOptionSpecAPI<Integer> option, String text) {
+        return config.getOption(option).getStringValidator().test(config, text);
+    }
+
+    /** Done as the screen does it: the count before each write, then the row sets the value (sending is not part of this). */
+    private static ClaimColorPickerSave done(ClaimColorPickerModel model, boolean serverConfirms,
+                                             PlayerConfigOptionClientStorage<Integer> colour, PlayerConfigOptionClientStorage<Integer> opacity) {
+        ClaimColorPickerSave save = new ClaimColorPickerSave(serverConfirms);
+        for (Write write : ClaimColorPickerSave.writes(model)) {
+            PlayerConfigOptionClientStorage<Integer> storage = write.option() == Option.COLOR ? colour : opacity;
+            int count = storage.getServerValueCount();
+            storage.setCastValue(write.value());
+            save.sent(write, true, count);
+        }
+        return save;
+    }
+
+    private static ClaimColorPickerSave.Replies storageReplies(PlayerConfigOptionClientStorage<Integer> colour, PlayerConfigOptionClientStorage<Integer> opacity) {
+        return new ClaimColorPickerSave.Replies() {
+            @Override
+            public int count(Option option) {
+                return (option == Option.COLOR ? colour : opacity).getServerValueCount();
+            }
+
+            @Override
+            public Integer value(Option option) {
+                return (option == Option.COLOR ? colour : opacity).getValue();
+            }
+        };
     }
 
     private static final class FakeReplies implements ClaimColorPickerSave.Replies {

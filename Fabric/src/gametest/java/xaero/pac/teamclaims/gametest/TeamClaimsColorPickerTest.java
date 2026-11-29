@@ -46,4 +46,14 @@ public class TeamClaimsColorPickerTest implements FabricGameTest {
         TeamClaimsColorPickerTestCases.layoutFitsSmallAndLargeScreens(helper);
     }
 
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void doneThroughTheClientStorage(GameTestHelper helper) {
+        TeamClaimsColorPickerTestCases.doneThroughTheClientStorage(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void configChangedMeanwhileThroughTheClientStorage(GameTestHelper helper) {
+        TeamClaimsColorPickerTestCases.configChangedMeanwhileThroughTheClientStorage(helper);
+    }
+
 }
