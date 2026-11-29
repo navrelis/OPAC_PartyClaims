@@ -321,12 +321,7 @@ public final class ClaimColorPickerScreen extends XPACScreen {
 		}
 		if(save != null) {
 			for(ClaimColorPickerSave.Line line : save.lines()) {
-				MutableComponent names = Component.empty();
-				for(int i = 0; i < line.options().size(); i++) {
-					if(i > 0)
-						names.append(", ");
-					names.append(Component.translatable(KEY + "option_" + line.options().get(i).name().toLowerCase()));
-				}
+				MutableComponent names = optionNames(line.options());
 				int color = line.key().endsWith("_saved") ? SUCCESS_COLOR : line.key().endsWith("_unconfirmed") ? HINT_COLOR : WARNING_COLOR;
 				lines.add(new StatusLine(Component.translatable(line.key(), names), color));
 			}
@@ -340,13 +335,26 @@ public final class ClaimColorPickerScreen extends XPACScreen {
 			lines.add(new StatusLine(Component.translatable(KEY + "status_automatic"), TEXT_COLOR));
 		else if(model.getColorMode() == ColorMode.INHERITED)
 			lines.add(new StatusLine(Component.translatable(KEY + "status_inherited"), TEXT_COLOR));
+		List<Option> readOnly = new ArrayList<>();//one line for both, so that the status lines are enough
 		if(!model.isColorEditable())
-			lines.add(new StatusLine(Component.translatable(KEY + "status_read_only", Component.translatable(KEY + "option_color")), HINT_COLOR));
+			readOnly.add(Option.COLOR);
 		if(model.isOpacityShown() && !model.isOpacityEditable())
-			lines.add(new StatusLine(Component.translatable(KEY + "status_read_only", Component.translatable(KEY + "option_opacity")), HINT_COLOR));
+			readOnly.add(Option.OPACITY);
+		if(!readOnly.isEmpty())
+			lines.add(new StatusLine(Component.translatable(KEY + "status_read_only", optionNames(readOnly)), HINT_COLOR));
 		if(model.isOpacityShown() && model.isOpacityInherited())
 			lines.add(new StatusLine(Component.translatable(KEY + "status_opacity_inherited"), TEXT_COLOR));
 		return lines;
+	}
+
+	private static MutableComponent optionNames(List<Option> options) {
+		MutableComponent names = Component.empty();
+		for(int i = 0; i < options.size(); i++) {
+			if(i > 0)
+				names.append(", ");
+			names.append(Component.translatable(KEY + "option_" + options.get(i).name().toLowerCase()));
+		}
+		return names;
 	}
 
 	/**
