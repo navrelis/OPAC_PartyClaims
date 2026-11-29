@@ -15,3 +15,8 @@ Six points:
 6 Keys: 37 `color_picker` keys, identical sets in en_us and de_de, every key the code builds exists (script). No TODO, debug output or leftovers; no lang or code edits outside the task.
 Not checked: no build, no test run, no game; the 498-line test case file only skimmed (names, helper `serverSends`); screenshots not viewed; `ClaimColors` (base, not in the diff) not re-read; vanilla `EditBox.setValue` assumed to call the responder for every accepted text. Report says "177 old + 2 new" tests, the diff adds 10 (from cc-picker and cc-picker2); total 179 not re-run.
 Background tasks: none started.
+
+# cc-release, phase 2 and 3 (in progress)
+- F1/F3 fix 7c1d4ac6 (accepted by the lead): `:Fabric:compileGametestJava :NeoForge:compileGametestJava :Fabric:runBootTest` EXIT 0, "All 181 required tests passed" (run-boottest/logs/latest.log 20:53:31, run started 20:50).
+- Merged `feature/color-picker` (59a0e873, fast-forward). Map note c2fa751b: `ClaimColorPickerModel.mapNoteKey` + screen line (last info line, read once in the constructor), 3 keys in en_us/de_de (German widest about 180 of 205 px at 213x120, estimated from vanilla glyph widths), test `mapNoteForInactiveMaps`; both loaders compile (EXIT 0).
+- Release docs: version 1.6.0+opac.0.32.7, README (Updating from 1.5.0, Claim colour and opacity, changelog 1.6.0), `ExportedJars/v1.6.0/CURSEFORGE.md`. Clean build and the six test runs were started; results follow.
