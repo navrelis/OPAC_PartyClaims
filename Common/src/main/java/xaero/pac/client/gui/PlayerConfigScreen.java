@@ -48,6 +48,7 @@ import xaero.pac.client.player.config.PlayerConfigStringableOptionClientStorage;
 import xaero.pac.client.player.config.sub.PlayerSubConfigClientStorage;
 import xaero.pac.client.player.config.util.ClientPlayerConfigUtils;
 import xaero.pac.common.claims.util.ClaimColors;
+import xaero.pac.common.claims.util.ClaimsConstants;
 import xaero.pac.common.misc.ListFactory;
 import xaero.pac.common.server.player.config.PlayerConfig;
 import xaero.pac.common.server.player.config.PlayerConfigHexOptionSpec;
@@ -685,11 +686,21 @@ public final class PlayerConfigScreen extends WidgetListScreen {
 			var clientData = OpenPartiesAndClaims.INSTANCE.getClientDataInternal();
 			PlayerConfigClientStorage main = data;
 			boolean otherPlayer = main.getType() == PlayerConfigType.PLAYER && main.getOwner() != null;
+			Integer mainColor = getOptionValue(main, defaultPlayerConfigData, main.getOption(PlayerConfigOptions.CLAIMS_COLOR));
+			// the automatic colour depends only on the config's player (or party colour), so a sub-config has the main
+			// config's one; the client only knows it from the claim info while the main colour is automatic, and for global
+			// configs it is a constant. The default player config has none of its own (it differs per player).
 			Integer usedAutomaticColor = null;
-			if(main.getType() == PlayerConfigType.PLAYER && Minecraft.getInstance().player != null) {
-				UUID claimOwner = otherPlayer ? main.getOwner() : Minecraft.getInstance().player.getUUID();
+			if(main.getType().isGlobal())
+				usedAutomaticColor = ClaimsConstants.GLOBAL_CLAIM_DEFAULT_COLOR;
+			else if(mainColor != null && mainColor == 0 && Minecraft.getInstance().player != null) {
+				UUID claimOwner = null;
+				if(main.getType() == PlayerConfigType.PLAYER)
+					claimOwner = otherPlayer ? main.getOwner() : Minecraft.getInstance().player.getUUID();
+				else if(main.getType() == PlayerConfigType.PARTY_CLAIMS && clientData.getClientPartyStorage().getParty() != null)
+					claimOwner = clientData.getClientPartyStorage().getParty().getOwner().getUUID();
 				var claimsManager = clientData.getClaimsManager();
-				if(claimsManager.hasPlayerInfo(claimOwner)) {
+				if(claimOwner != null && claimsManager.hasPlayerInfo(claimOwner)) {
 					int used = claimsManager.getPlayerInfo(claimOwner).getClaimsColor() & 0xFFFFFF;
 					usedAutomaticColor = used == 0 ? null : used;
 				}
@@ -699,7 +710,6 @@ public final class PlayerConfigScreen extends WidgetListScreen {
 			Integer inheritedColor = null;
 			int inheritedOpacity = ClaimColors.FULL_OPACITY;
 			if(source != main) {
-				Integer mainColor = getOptionValue(main, defaultPlayerConfigData, main.getOption(PlayerConfigOptions.CLAIMS_COLOR));
 				inheritedColor = mainColor == null || mainColor == 0 ? usedAutomaticColor : mainColor;
 				inheritedOpacity = ClaimColors.effectiveOpacity(getOptionValue(main, defaultPlayerConfigData, main.getOption(PlayerConfigOptions.CLAIMS_OPACITY)));
 			}

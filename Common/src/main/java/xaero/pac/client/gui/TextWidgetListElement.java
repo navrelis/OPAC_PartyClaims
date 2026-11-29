@@ -112,7 +112,7 @@ public final class TextWidgetListElement extends SimpleValueWidgetListElement<St
 			return true;
 		}
 		editBox.setValue(text);
-		if(!validator.test(draftValue))
+		if(!text.equals(draftValue) || !validator.test(draftValue))//the box's filter can refuse the text
 			return false;
 		onConfirmButton(confirmButton);
 		return true;

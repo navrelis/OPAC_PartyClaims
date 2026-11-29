@@ -252,8 +252,9 @@ public final class ClaimColorPickerScreen extends XPACScreen {
 	}
 
 	private void onSaveDone() {
-		for(Write write : save.toRevert())
-			option(write.option()).setCastValue(write.before());
+		if(target.stillThere().getAsBoolean())//a replaced config already has the server's values
+			for(Write write : save.toRevert())
+				option(write.option()).setCastValue(write.before());
 		if(save.isAllSaved()) {
 			configScreen.refresh();//back to the config screen, rebuilt from the saved values
 			return;
