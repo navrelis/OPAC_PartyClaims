@@ -16,7 +16,6 @@
  * If not, see <https://www.gnu.org/licenses/>.
  */
 
-
 package xaero.pac.common.mixin.xaeroworldmap.v1_47_0.v1_47_0;
 
 import net.minecraft.resources.ResourceLocation;

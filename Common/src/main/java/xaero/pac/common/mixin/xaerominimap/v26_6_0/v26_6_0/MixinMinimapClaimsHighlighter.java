@@ -16,7 +16,6 @@
  * If not, see <https://www.gnu.org/licenses/>.
  */
 
-
 package xaero.pac.common.mixin.xaerominimap.v26_6_0.v26_6_0;
 
 import net.minecraft.resources.ResourceLocation;

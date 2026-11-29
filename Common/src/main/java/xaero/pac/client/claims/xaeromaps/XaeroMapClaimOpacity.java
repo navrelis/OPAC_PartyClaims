@@ -16,7 +16,6 @@
  * If not, see <https://www.gnu.org/licenses/>.
  */
 
-
 package xaero.pac.client.claims.xaeromaps;
 
 import net.minecraft.resources.ResourceLocation;

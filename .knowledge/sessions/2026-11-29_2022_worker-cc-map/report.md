@@ -16,4 +16,6 @@ Injection points: `getClaimsColor` HEAD (remember, replaces RETURN: also overwri
 ## Interim state (the final report replaces this section)
 
 - Tests came first: `:Fabric:runBootTest` with stubs (1f57f84f) ran 179 tests and 9 failed. All 9 are new and failed because the feature was missing. The 10th new test (100 % keeps the old result) and the 169 old tests passed.
-- The implementation (step 2) is committed but **not tested yet**: the first Fabric run with it is still going. Not started: NeoForge tests, clean builds, checking the jars, running the mixins on the real Xaero classes.
+- With the implementation (69483a41), `:Fabric:runBootTest` passed: "All 179 required tests passed" (169 old, 10 new). After that, only blank lines in the license headers changed.
+- Running now, no result yet: a temporary, deliberately uncommitted check in `TeamClaimsXaeroMapTestCases` (marked TEMPCHECK, to be removed) that runs the real Xaero classes through the Mixin transformer, on Fabric and then NeoForge. If it is still there, remove it with `git checkout -- <that file>`.
+- Not started: the final NeoForge test run without the temporary check, clean builds, checking the jars.
