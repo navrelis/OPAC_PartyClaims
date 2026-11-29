@@ -115,7 +115,7 @@ public final class TeamClaimsColorTestCases {
         helper.assertTrue(PlayerConfigOptions.CLAIMS_OPACITY.getDefaultValue() == 100, "expected the default opacity to be 100");
         helper.assertTrue(ClaimColors.effectiveOpacity(null) == 100, "expected a missing opacity to be 100 %");
         helper.assertTrue(ClaimColors.effectiveOpacity(250) == 100 && ClaimColors.effectiveOpacity(-3) == 0, "expected received opacity to be clamped");
-        var parser = PlayerConfigOptions.CLAIMS_COLOR.getValueType().getStringParser();
+        var parser = spec(PlayerConfigOptions.CLAIMS_COLOR).getValueType().getStringParser();
         helper.assertTrue(parser.apply("FFFF0000") == 0xFFFF0000, "expected FFFF0000 to stay the colour int FFFF0000");
         helper.assertTrue(parser.apply("80FF0000") == 0x80FF0000, "expected 80FF0000 to stay the colour int 80FF0000");
         helper.assertTrue(ClaimColors.scaleOpacity(80, 100) == 80 && ClaimColors.scaleOpacity(80, 50) == 40
@@ -162,7 +162,7 @@ public final class TeamClaimsColorTestCases {
         helper.assertTrue(decoded != null && decoded.supportsClaimsOpacity(), "expected the new server's packet to say it has the opacity option");
         FriendlyByteBuf oldBuf = new FriendlyByteBuf(Unpooled.buffer());
         codec.accept(new ClientboundPlayerConfigConfigurableOptionsPacket(List.of("claims.color"), List.of(), false), oldBuf);
-        CompoundTag oldTag = (CompoundTag) oldBuf.copy().readNbt(net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+        CompoundTag oldTag = (CompoundTag) new FriendlyByteBuf(oldBuf.copy()).readNbt(net.minecraft.nbt.NbtAccounter.unlimitedHeap());
         helper.assertTrue(oldTag != null && oldTag.getAllKeys().equals(Set.of("p", "o")), "expected a packet without opacity to be the 1.5.0 packet, got " + oldTag);
         ClientboundPlayerConfigConfigurableOptionsPacket fromOldServer = codec.apply(oldBuf);
         helper.assertTrue(fromOldServer != null && !fromOldServer.supportsClaimsOpacity(), "expected an old server's packet to mean no opacity option");
@@ -282,11 +282,11 @@ public final class TeamClaimsColorTestCases {
         codec.accept(new ClientboundPlayerConfigConfigurableOptionsPacket(players, ops, true), newBuf);
         FriendlyByteBuf oldBuf = new FriendlyByteBuf(Unpooled.buffer());
         encodeConfigurable150(List.of("claims.color"), ops, oldBuf);
-        helper.assertTrue(decodeConfigurable150(oldBuf.copy()).equals(List.of(List.of("claims.color"), ops)), "expected the 1.5.0 round trip to keep both lists");
-        helper.assertTrue(decodeConfigurable150(newBuf.copy()).equals(List.of(players, ops)), "expected an old client to read the new server's lists unchanged");
-        ClientboundPlayerConfigConfigurableOptionsPacket oldToNew = codec.apply(oldBuf.copy());
+        helper.assertTrue(decodeConfigurable150(new FriendlyByteBuf(oldBuf.copy())).equals(List.of(List.of("claims.color"), ops)), "expected the 1.5.0 round trip to keep both lists");
+        helper.assertTrue(decodeConfigurable150(new FriendlyByteBuf(newBuf.copy())).equals(List.of(players, ops)), "expected an old client to read the new server's lists unchanged");
+        ClientboundPlayerConfigConfigurableOptionsPacket oldToNew = codec.apply(new FriendlyByteBuf(oldBuf.copy()));
         helper.assertTrue(oldToNew != null && !oldToNew.supportsClaimsOpacity(), "expected a new client to see no opacity option on an old server");
-        ClientboundPlayerConfigConfigurableOptionsPacket newToNew = codec.apply(newBuf.copy());
+        ClientboundPlayerConfigConfigurableOptionsPacket newToNew = codec.apply(new FriendlyByteBuf(newBuf.copy()));
         helper.assertTrue(newToNew != null && newToNew.supportsClaimsOpacity(), "expected a new client to see the opacity option on a new server");
 
         // the option values a new server sends: the 1.5.0 client handler looks each id up and skips unknown ones
@@ -301,7 +301,7 @@ public final class TeamClaimsColorTestCases {
         values.entryStream().forEach(entry -> {
             if (PlayerConfigOptions.OPTIONS.containsKey(entry.getId()) && !entry.getId().equals(PlayerConfigOptions.CLAIMS_OPACITY.getId())) {
                 knownTo150.add(entry.getId());
-                helper.assertTrue(PlayerConfigOptions.CLAIMS_COLOR.getValueType().getSyncDecoder().apply(entry.getValueTag()) == 0x80FF0000,
+                helper.assertTrue(spec(PlayerConfigOptions.CLAIMS_COLOR).getValueType().getSyncDecoder().apply(entry.getValueTag()) == 0x80FF0000,
                         "expected the colour value to arrive unchanged");
             }
         });
@@ -324,14 +324,14 @@ public final class TeamClaimsColorTestCases {
         for (int i = 0; i < typed.length; i++) {
             if (i > 0)
                 helper.assertTrue(config.tryToSet(PlayerConfigOptions.CLAIMS_OPACITY, opacityBefore[i]) == SetResult.SUCCESS, "expected the opacity to be set");
-            Integer parsed = PlayerConfigOptions.CLAIMS_COLOR.getValueType().getStringParser().apply(typed[i]);
+            Integer parsed = spec(PlayerConfigOptions.CLAIMS_COLOR).getValueType().getStringParser().apply(typed[i]);
             FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
             codec.accept(new ServerboundPlayerConfigOptionValuePacket(xaero.pac.common.server.player.config.api.PlayerConfigType.PLAYER, null, null,
                     List.of(PlayerConfigOptionValuePacket.Entry.of(spec(PlayerConfigOptions.CLAIMS_COLOR), parsed))), buf);
             ServerboundPlayerConfigOptionValuePacket received = codec.apply(buf);
             helper.assertTrue(received != null, "expected the option value packet to decode");
             PlayerConfigOptionValuePacket.Entry entry = received.entryStream().findFirst().orElseThrow();
-            Integer value = PlayerConfigOptions.CLAIMS_COLOR.getValueType().getSyncDecoder().apply(entry.getValueTag());
+            Integer value = spec(PlayerConfigOptions.CLAIMS_COLOR).getValueType().getSyncDecoder().apply(entry.getValueTag());
             helper.assertTrue(config.tryToSet(PlayerConfigOptions.CLAIMS_COLOR, value) == SetResult.SUCCESS, "expected " + typed[i] + " to be accepted");
             int expectedColor = (int) Long.parseLong(typed[i], 16);
             helper.assertTrue(Integer.valueOf(expectedColor).equals(config.getRaw(PlayerConfigOptions.CLAIMS_COLOR)), "expected " + typed[i] + " to be stored as it is");
