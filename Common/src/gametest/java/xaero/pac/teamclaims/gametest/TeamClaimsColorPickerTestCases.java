@@ -336,6 +336,34 @@ public final class TeamClaimsColorPickerTestCases {
         helper.succeed();
     }
 
+    /**
+     * The note for maps that draw every claim at 100 %: none, World Map, Minimap or both, and never without the opacity
+     * shown in the picker. Each key is in both language files.
+     */
+    public static void mapNoteForInactiveMaps(GameTestHelper helper) {
+        String prefix = "gui.xaero_pac_color_picker_map_note_";
+        helper.assertTrue(ClaimColorPickerModel.mapNoteKey(true, false, false) == null, "expected no note when no map is inactive");
+        helper.assertTrue((prefix + "world_map").equals(ClaimColorPickerModel.mapNoteKey(true, true, false)), "expected the World Map note");
+        helper.assertTrue((prefix + "minimap").equals(ClaimColorPickerModel.mapNoteKey(true, false, true)), "expected the Minimap note");
+        helper.assertTrue((prefix + "both").equals(ClaimColorPickerModel.mapNoteKey(true, true, true)), "expected the note for both maps");
+        for (boolean worldMap : new boolean[]{false, true})
+            for (boolean minimap : new boolean[]{false, true})
+                helper.assertTrue(ClaimColorPickerModel.mapNoteKey(false, worldMap, minimap) == null, "expected no note while the opacity is not shown");
+        for (String language : List.of("en_us", "de_de")) {
+            String json;
+            //through the mod's own class: on NeoForge the test class's module can't see the mod's assets
+            try (java.io.InputStream in = ClaimColorPickerModel.class.getResourceAsStream("/assets/openpartiesandclaims/lang/" + language + ".json")) {
+                helper.assertTrue(in != null, "expected the language file " + language);
+                json = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            for (String map : List.of("world_map", "minimap", "both"))
+                helper.assertTrue(json.contains("\"" + prefix + map + "\""), "expected " + prefix + map + " in " + language);
+        }
+        helper.succeed();
+    }
+
     /** Nothing is written when the config was deleted, replaced or changed on the server while the picker was open. */
     public static void changedConfigIsNotWritten(GameTestHelper helper) {
         ClaimColorPickerModel model = editable(0x123456, 40);

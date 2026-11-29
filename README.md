@@ -8,6 +8,30 @@ Supported: Minecraft 1.21.1 on **Fabric** (Fabric Loader 0.14 or newer, Fabric A
 **NeoForge** (21.1.x). The mod id is still `openpartiesandclaims`, so it replaces the original mod; it cannot be
 installed next to it. Install it on the server and on every client. FTB Teams is optional (see "FTB Teams sync").
 
+## Updating from 1.5.0
+
+Version 1.6.0 adds a colour picker for the claim colour and a claim opacity. It is still based on Open Parties and Claims
+0.32.7. See "Claim colour and opacity".
+
+* **New player config option `claims.opacity`** (0 to 100 %, default 100 %), with the same main config, sub-config,
+  team and permission rules as `claims.color`. `claims.color`, its text field and the commands work as before; a colour
+  saved with 8 digits (for example `FFRRGGBB`) is kept as it is and drawn as in 1.5.0, at 100 %.
+* **Existing worlds:** on the first start with 1.6.0, `"claims.opacity"` is added once to the server config lists
+  `playerConfigurablePlayerConfigOptions` and `opConfigurablePlayerConfigOptions` (in `openpartiesandclaims-server.toml`)
+  wherever `"claims.color"` is in that list.
+* **New world with an existing server config:** a new world started with an `openpartiesandclaims-server.toml` from
+  1.5.0 (for example the one of an existing server or a modpack) does not get that change. Add `"claims.opacity"` by hand
+  to `playerConfigurablePlayerConfigOptions`, next to `"claims.color"` (and to `opConfigurablePlayerConfigOptions` if
+  `"claims.color"` is there). Otherwise players cannot change their opacity.
+* **The network version (7001) and the packets of 1.5.0 are unchanged;** the opacity is only sent where both sides have
+  1.6.0. A 1.5.0 client on a 1.6.0 server sees all claims and colours as before, at 100 %. A 1.6.0 client on a 1.5.0
+  server shows no opacity option, and all claims are drawn at 100 %. Update the server and the clients anyway: only
+  1.6.0 on both sides has the opacity.
+* **Xaero's maps:** the opacity is shown on Xaero's World Map 1.47.0 and Xaero's Minimap 26.6.0 (Fabric and NeoForge).
+  Other versions of these maps work as before but draw every claim at 100 %, and the log has one warning per such map.
+  Map editions with another mod id (for example Fair-Play Minimap) draw every claim at 100 % without a warning.
+* Going back to 1.5.0 was not tested with saved opacity values. Keep a backup of the world and the configs.
+
 ## Updating from 1.4.0
 
 Version 1.5.0 makes the hub the single OPAC menu and adds entries and a button for Xaero's World Map (Fabric). It is still
@@ -377,6 +401,36 @@ same screens as before with three additions that make the long option lists easi
   main player config and the party claims config it is the value of the server's default player config; for every other
   config it is the option's own default. A reset is saved like any other change.
 
+## Claim colour and opacity
+
+**Claim opacity.** The player config option `claims.opacity` (0 to 100 %, default 100 %) sets how strongly your claims
+are drawn: on the Claims page of the hub and on Xaero's World Map 1.47.0 and Xaero's Minimap 26.6.0. It applies to
+automatic colours too. At 0 % the claim is not drawn at all; its protection, name and tooltips stay as they are. A
+sub-config can have its own opacity or inherit the main config's. Other players see your claims with your opacity, and
+a change shows on the maps at once. Without a 1.6.0 server the option is not shown and claims are drawn at 100 %.
+
+**Colour picker.** The claim colour option of the config screens has a button with four coloured squares. It opens a
+picker with sliders for red, green and blue, for hue, saturation and lightness, and for the opacity (only where the
+server has the option), a hex field, and the old and new colour side by side on a checkerboard.
+
+* The hex field takes `RRGGBB`, or `AARRGGBB` where `AA` is the opacity (00 = 0 %, FF = 100 %). Without the opacity
+  option, 8 digits are refused.
+* **Automatic** picks the automatic colour (stored as 0); the preview shows the colour your claims really get when the
+  game knows it, otherwise "Auto". Black is stored as `010101`, because 0 means automatic. In a sub-config, a colour that
+  is inherited from the main config stays inherited until you change it; the reset button of the option goes back to
+  inherited.
+* **Done** saves only what changed, through the same checks as the option's text field, and says what the server did:
+  saved, refused (with the option), or no reply within about 5 seconds (then treated as not saved). Changes to another
+  player's config (operators) are sent but not confirmed by the server. When the config changes while the picker waits,
+  it says that the result is unknown. **Cancel** and **Escape** save nothing.
+* Options you may not change are read-only in the picker too. Tab moves between the controls; the arrow keys move a
+  slider by 1, with Shift by 10.
+* When an installed Xaero map draws claims at 100 % (another version than the ones above), the picker says so.
+* **Known limits:** when another answer of the server for the same option arrives at the same time (for example another
+  operator changes the same server claims config), the picker can show "refused" for a change that was saved; it never
+  shows "saved" for a change that was not. A party admin who is not the owner gets no answer when the server refuses a
+  change to the party claims config, so the picker shows "no reply" after about 5 seconds.
+
 ## Xaero's World Map
 
 **Fabric only.** With Xaero's World Map installed on a Fabric client (tested with 1.47.0), Team Claims adds claiming
@@ -709,10 +763,10 @@ start with a fresh world, the last two on a copy of the world data of a 1.2.0 se
 
 | Run | FTB Teams | Tests | Log |
 | --- | --- | --- | --- |
-| `gradlew.bat :Fabric:runBootTest --console=plain` | not installed | 156 | `run-boottest/logs/latest.log` |
-| `gradlew.bat :NeoForge:runTeamClaimsGameTest --console=plain` | not installed | 156 | `NeoForge/runs/teamClaimsGameTest/logs/latest.log` |
-| `gradlew.bat :Fabric:runBootTestFtb --console=plain` | installed | 190 | `run-boottest-ftb/logs/latest.log` |
-| `gradlew.bat :NeoForge:runTeamClaimsGameTestFtb --console=plain` | installed | 190 | `NeoForge/runs/teamClaimsGameTestFtb/logs/latest.log` |
+| `gradlew.bat :Fabric:runBootTest --console=plain` | not installed | 192 | `run-boottest/logs/latest.log` |
+| `gradlew.bat :NeoForge:runTeamClaimsGameTest --console=plain` | not installed | 192 | `NeoForge/runs/teamClaimsGameTest/logs/latest.log` |
+| `gradlew.bat :Fabric:runBootTestFtb --console=plain` | installed | 226 | `run-boottest-ftb/logs/latest.log` |
+| `gradlew.bat :NeoForge:runTeamClaimsGameTestFtb --console=plain` | installed | 226 | `NeoForge/runs/teamClaimsGameTestFtb/logs/latest.log` |
 | `gradlew.bat :Fabric:runSaveCompatTest --console=plain` | not installed | 4 | `run-savecompat/logs/latest.log` |
 | `gradlew.bat :NeoForge:runSaveCompatGameTest --console=plain` | not installed | 4 | `NeoForge/runs/saveCompatGameTest/logs/latest.log` |
 
@@ -768,6 +822,24 @@ The headless self-check of the harness (no window, 6 gametests) is `gradlew.bat 
 All of it exists only with `-PtwoPlayerTest`; without the property there is no source set, run or task, and the jars are unchanged.
 
 ## Changelog
+
+### 1.6.0
+
+* **Claim opacity:** new player config option `claims.opacity` (0 to 100 %, default 100 %), with the same main config,
+  sub-config, team and permission rules as the claim colour. It is shown on the Claims page of the hub and on Xaero's
+  World Map 1.47.0 and Xaero's Minimap 26.6.0 (Fabric and NeoForge). At 0 % a claim is not drawn; protection, names and
+  tooltips stay. Other map versions work as before at 100 % and log a warning; map editions with another mod id show
+  100 % without a warning.
+* **Colour picker** for the claim colour, opened from the claim colour option of the config screens: RGB, HSL and
+  opacity sliders, a hex field (`RRGGBB` or `AARRGGBB`), old and new colour on a checkerboard, an Automatic button.
+  Done saves only what changed and shows what the server did; Cancel and Escape save nothing. See "Claim colour and
+  opacity", including its known limits.
+* **Server config:** existing worlds get `"claims.opacity"` added once next to `"claims.color"` in the lists of options
+  players and operators can change. A new world started with a server config from 1.5.0 needs it added by hand. See
+  "Updating from 1.5.0".
+* **No network version change** (7001). 1.5.0 and 1.6.0 clients and servers can be mixed; the opacity only works where
+  both sides have 1.6.0, and claims are drawn at 100 % otherwise.
+* New gametests for the opacity, the picker logic and the map support, run on both loaders.
 
 ### 1.5.0
 

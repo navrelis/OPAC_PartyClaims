@@ -30,6 +30,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 import xaero.pac.client.gui.PlayerConfigScreen;
 import xaero.pac.client.gui.TextWidgetListElement;
+import xaero.pac.client.claims.xaeromaps.XaeroMap;
 import xaero.pac.client.gui.XPACScreen;
 import xaero.pac.client.gui.picker.ClaimColorPickerLayout.Box;
 import xaero.pac.client.gui.picker.ClaimColorPickerModel.ColorMode;
@@ -96,12 +97,18 @@ public final class ClaimColorPickerScreen extends XPACScreen {
 	private Button automaticButton;
 	private Button doneButton;
 	private Button cancelButton;
+	@Nullable
+	private final String mapNoteKey;
 
 	public ClaimColorPickerScreen(PlayerConfigScreen configScreen, Target target, ClaimColorPickerModel model) {
 		super(null, configScreen, Component.translatable(KEY + "title"));
 		this.configScreen = configScreen;
 		this.target = target;
 		this.model = model;
+		//read once: it doesn't change while the game runs
+		this.mapNoteKey = ClaimColorPickerModel.mapNoteKey(model.isOpacityShown(),
+				model.isOpacityShown() && XaeroMap.WORLD_MAP.getOpacitySupport() == XaeroMap.OpacitySupport.INACTIVE,
+				model.isOpacityShown() && XaeroMap.MINIMAP.getOpacitySupport() == XaeroMap.OpacitySupport.INACTIVE);
 	}
 
 	@Override
@@ -352,6 +359,8 @@ public final class ClaimColorPickerScreen extends XPACScreen {
 			lines.add(new StatusLine(Component.translatable(KEY + "status_read_only", optionNames(readOnly)), HINT_COLOR));
 		if(model.isOpacityShown() && model.isOpacityInherited())
 			lines.add(new StatusLine(Component.translatable(KEY + "status_opacity_inherited"), TEXT_COLOR));
+		if(mapNoteKey != null)//last: only shown while there is room, never instead of another line
+			lines.add(new StatusLine(Component.translatable(mapNoteKey), HINT_COLOR));
 		return lines;
 	}
 

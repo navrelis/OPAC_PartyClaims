@@ -66,4 +66,9 @@ public class TeamClaimsColorPickerTest implements FabricGameTest {
         TeamClaimsColorPickerTestCases.automaticColorByConfigType(helper);
     }
 
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void mapNoteForInactiveMaps(GameTestHelper helper) {
+        TeamClaimsColorPickerTestCases.mapNoteForInactiveMaps(helper);
+    }
+
 }
