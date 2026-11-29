@@ -4,7 +4,7 @@ Progress so far (final report follows in step 6):
 - Step 1 cd710ede: `@Override` back above `setCastValue`; `:Fabric:compileGametestJava :NeoForge:compileGametestJava` exit 0, no errors.
 - Step 2 f26902ca: automatic colour fix, row write fails when the box filter refuses the text, no revert into a replaced config.
 - Step 3 543e0732: 2 tests through the client's real option storage.
-- Step 4: runBootTest "All 179 required tests passed", runTeamClaimsGameTest "All 179 required tests passed"; clean build running.
+- Step 4: runBootTest "All 179 required tests passed", runTeamClaimsGameTest "All 179 required tests passed" (177 old + 2 new, 0 skipped, logs newer than the run start). Clean build `:Fabric:clean :NeoForge:clean :Common:clean :Fabric:build :NeoForge:build --no-build-cache` BUILD SUCCESSFUL in 3m 47s on the state of 3d67f43f, 4 jars newer than the start, no new untracked files.
 
 Next steps if a successor continues:
 - Step 4: check the clean build (`:Fabric:clean :NeoForge:clean :Common:clean :Fabric:build :NeoForge:build --no-build-cache`, output in the scratchpad `clean-build.txt`); compare `git status --porcelain --ignored` before/after (scratchpad `files-before.txt`/`files-after.txt`) before removing anything.
