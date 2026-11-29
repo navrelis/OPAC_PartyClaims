@@ -24,7 +24,8 @@
             "xaero.pac.teamclaims.gametest.TeamClaimsAdminUiTest",
             "xaero.pac.teamclaims.gametest.TeamClaimsWorldMapTest",
             "xaero.pac.teamclaims.gametest.TeamClaimsMapTest",
-            "xaero.pac.teamclaims.gametest.TeamClaimsColorTest"
+            "xaero.pac.teamclaims.gametest.TeamClaimsColorTest",
+            "xaero.pac.teamclaims.gametest.TeamClaimsColorPickerTest"
         ]
     },
     "mixins": [

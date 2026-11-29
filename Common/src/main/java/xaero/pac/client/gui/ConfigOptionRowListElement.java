@@ -29,6 +29,7 @@ import net.minecraft.network.chat.Component;
 
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 /**
  * [Team Claims] A row of the player config screen: the value element of an option, a reset button after it (only while
@@ -48,6 +49,10 @@ public final class ConfigOptionRowListElement extends WidgetListElement<ConfigOp
 	private final Runnable resetAction;
 	private Button resetButton;
 	private boolean odd;
+	//[Team Claims] the claim colour row has a button that opens the colour picker, between the value and the reset button
+	public static final int PICKER_SLOT = 20;
+	private Consumer<WidgetListScreen> pickerAction;
+	private boolean pickerActive;
 
 	public ConfigOptionRowListElement(int h, WidgetListElement<?> valueElement, BooleanSupplier resetVisible, Runnable resetAction) {
 		super(WIDTH, h, true, null, valueElement.getTooltip());
@@ -58,6 +63,16 @@ public final class ConfigOptionRowListElement extends WidgetListElement<ConfigOp
 
 	public void setOdd(boolean odd) {
 		this.odd = odd;
+	}
+
+	/**
+	 * [Team Claims] Adds the colour picker button; the value element must be {@link #PICKER_SLOT} narrower.
+	 *
+	 * @param active  false makes it inactive like the value of a read-only row
+	 */
+	public void setPicker(Consumer<WidgetListScreen> action, boolean active) {
+		this.pickerAction = action;
+		this.pickerActive = active;
 	}
 
 	@Override
@@ -73,6 +88,11 @@ public final class ConfigOptionRowListElement extends WidgetListElement<ConfigOp
 		}));
 		resetButton.setTooltip(Tooltip.create(Component.translatable("gui.xaero_pac_config_reset_tooltip")));
 		resetButton.visible = resetButton.active = resetVisible.getAsBoolean();
+		if(pickerAction != null) {
+			Button pickerButton = screen.addRenderableWidget(new PickerButton(x + w - RESET_SLOT - PICKER_SLOT, y, RESET_WIDTH, h, b -> pickerAction.accept(screen)));
+			pickerButton.setTooltip(Tooltip.create(Component.translatable("gui.xaero_pac_color_picker_open")));
+			pickerButton.active = pickerActive;
+		}
 		return widget;
 	}
 
@@ -120,6 +140,30 @@ public final class ConfigOptionRowListElement extends WidgetListElement<ConfigOp
 				for(int column = 0; column < ICON[row].length(); column++)
 					if(ICON[row].charAt(column) == 'X')
 						guiGraphics.fill(left + column, top + row, left + column + 1, top + row + 1, color);
+		}
+
+	}
+
+	/**
+	 * [Team Claims] The colour picker button draws four coloured squares instead of text.
+	 */
+	private static final class PickerButton extends Button {
+
+		private static final int[] COLORS = {0xFFFF5555, 0xFF55FF55, 0xFF5599FF, 0xFFFFDD44};
+
+		private PickerButton(int x, int y, int width, int height, OnPress onPress) {
+			super(x, y, width, height, Component.translatable("gui.xaero_pac_color_picker_open"), onPress, DEFAULT_NARRATION);
+		}
+
+		@Override
+		public void renderString(GuiGraphics guiGraphics, Font font, int color) {
+			int left = getX() + (getWidth() - 10) / 2;
+			int top = getY() + (getHeight() - 10) / 2;
+			for(int i = 0; i < COLORS.length; i++) {
+				int squareX = left + i % 2 * 5;
+				int squareY = top + i / 2 * 5;
+				guiGraphics.fill(squareX, squareY, squareX + 5, squareY + 5, active ? COLORS[i] : 0xFF707070);
+			}
 		}
 
 	}

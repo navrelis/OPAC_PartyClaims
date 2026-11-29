@@ -22,6 +22,7 @@ import xaero.pac.OpenPartiesAndClaims;
 import xaero.pac.client.player.config.IPlayerConfigClientStorage;
 import xaero.pac.client.player.config.IPlayerConfigClientStorageManager;
 import xaero.pac.client.player.config.IPlayerConfigStringableOptionClientStorage;
+import xaero.pac.client.player.config.PlayerConfigOptionClientStorage;
 import xaero.pac.client.player.config.util.ClientPlayerConfigUtils;
 import xaero.pac.common.server.player.config.PlayerConfigOptionSpec;
 import xaero.pac.common.server.player.config.api.PlayerConfigType;
@@ -81,6 +82,8 @@ public class ClientboundPlayerConfigOptionValuePacket extends PlayerConfigOption
 				}
 				IPlayerConfigStringableOptionClientStorage<?> optionStorage = forwardedStorage.getOption(option);
 				optionStorage.setCastValue(value);
+				if(optionStorage instanceof PlayerConfigOptionClientStorage<?> counted)//[Team Claims] for the claim colour picker
+					counted.countServerValue();
 			});
 		}
 

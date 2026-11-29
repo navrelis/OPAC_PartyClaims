@@ -36,6 +36,7 @@ public class PlayerConfigOptionClientStorage<T> implements IPlayerConfigOptionCl
 	private T value;
 	private Boolean cachedPlayerConfigurable;
 	private Boolean cachedOpConfigurable;
+	private int serverValueCount;//[Team Claims] how many values the server has sent, read by the claim colour picker
 	
 	public PlayerConfigOptionClientStorage(PlayerConfigOptionSpec<T> option, PlayerConfigClientStorage config, T value) {
 		super();
@@ -124,6 +125,15 @@ public class PlayerConfigOptionClientStorage<T> implements IPlayerConfigOptionCl
 		if(option.affectsClaimsVisually() && config.getType().hasDimensionSubConfigs() && !Objects.equals(oldValue, value))
 			OpenPartiesAndClaims.INSTANCE.getClientDataInternal().getClientClaimsSyncHandler()
 					.onDimensionSubConfigVisualChange(config, option);
+	}
+
+	//[Team Claims] counts a value from the server, so that the claim colour picker sees an answer even when the value is unchanged
+	public void countServerValue() {
+		serverValueCount++;
+	}
+
+	public int getServerValueCount() {
+		return serverValueCount;
 	}
 
 	@Override
