@@ -351,7 +351,8 @@ public final class TeamClaimsColorPickerTestCases {
                 helper.assertTrue(ClaimColorPickerModel.mapNoteKey(false, worldMap, minimap) == null, "expected no note while the opacity is not shown");
         for (String language : List.of("en_us", "de_de")) {
             String json;
-            try (java.io.InputStream in = ClaimColorPickerModel.class.getResourceAsStream(//the mod's own module (NeoForge)"/assets/openpartiesandclaims/lang/" + language + ".json")) {
+            //through the mod's own class: on NeoForge the test class's module can't see the mod's assets
+            try (java.io.InputStream in = ClaimColorPickerModel.class.getResourceAsStream("/assets/openpartiesandclaims/lang/" + language + ".json")) {
                 helper.assertTrue(in != null, "expected the language file " + language);
                 json = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
             } catch (java.io.IOException e) {
