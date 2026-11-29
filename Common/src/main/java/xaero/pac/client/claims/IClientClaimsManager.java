@@ -30,6 +30,7 @@ import xaero.pac.common.claims.player.mode.ClaimingModeSubInfo;
 import xaero.pac.common.claims.player.mode.api.IClaimingModeAPI;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -40,7 +41,10 @@ public interface IClientClaimsManager
 	WCM extends IClientDimensionClaimsManager<?>
 > extends IClaimsManager<PCI, WCM>, IClientClaimsManagerAPI {
 	//internal API
-	
+
+	//[Team Claims] the claims opacity (0 - 100) a claim is drawn with on the maps
+	public int getOpacity(@Nullable xaero.pac.common.claims.player.api.IPlayerChunkClaimAPI claimState, @Nullable net.minecraft.resources.ResourceLocation dimension);
+
 	public void addClaimState(C claim);
 	
 	public int getLoadingClaimCount();

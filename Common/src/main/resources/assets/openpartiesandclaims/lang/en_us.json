@@ -360,6 +360,8 @@
 	"gui.xaero_pac_player_config_tooltip_playerConfig.claims.name" : "default",
 	"gui.xaero_pac_player_config_playerConfig.claims.color" : "Claimed Area Color",
 	"gui.xaero_pac_player_config_tooltip_playerConfig.claims.color" : "default",
+	"gui.xaero_pac_player_config_playerConfig.claims.opacity" : "Claimed Area Opacity",
+	"gui.xaero_pac_player_config_tooltip_playerConfig.claims.opacity" : "default",
 	"gui.xaero_pac_player_config_playerConfig.claims.bonusChunkClaims" : "Bonus Chunk Claims",
 	"gui.xaero_pac_player_config_tooltip_playerConfig.claims.bonusChunkClaims" : "default",
 	"gui.xaero_pac_player_config_playerConfig.claims.bonusChunkForceloads" : "Bonus Forceloads",

@@ -137,7 +137,7 @@ public class MainMenu extends XPACScreen {
 	});
 	private static final CachedComponentSupplier claimsColorSupplier = new CachedComponentSupplier(args -> {
 		int currentClaimColor = (Integer) args[0];
-		Component colorComponent = Component.literal(Integer.toUnsignedString(currentClaimColor, 16).toUpperCase()).withStyle(s -> s.withColor(currentClaimColor));
+		Component colorComponent = Component.literal(Integer.toUnsignedString(currentClaimColor, 16).toUpperCase()).withStyle(s -> s.withColor(currentClaimColor & 0xFFFFFF));
 		return Component.translatable("gui.xaero_pac_ui_claims_color", colorComponent);
 	});
 	private static final CachedComponentSupplier claimingAnchorCountSupplier = new CachedComponentSupplier(args -> {

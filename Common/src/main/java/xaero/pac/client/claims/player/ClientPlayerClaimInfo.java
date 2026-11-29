@@ -105,6 +105,22 @@ public final class ClientPlayerClaimInfo extends PlayerClaimInfo<ClientPlayerCla
 		sub.setClaimsColor(color);
 	}
 
+	//[Team Claims] the claims opacity of a sub-claim (-1 = main), null when not set or not sent
+	@Nullable
+	public Integer getClaimsOpacity(int subConfigIndex) {
+		ClientPlayerSubClaimInfo sub = subClaimInfo.get(subConfigIndex);
+		if(sub == null)
+			return null;
+		return sub.getClaimsOpacity();
+	}
+
+	public void setClaimsOpacity(int subConfigIndex, Integer opacity){
+		ClientPlayerSubClaimInfo sub = subClaimInfo.get(subConfigIndex);
+		if(sub == null)
+			return;
+		sub.setClaimsOpacity(opacity);
+	}
+
 	public void setPartyName(Component partyName) {
 		this.partyName = partyName;
 	}

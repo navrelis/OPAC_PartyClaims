@@ -61,7 +61,9 @@ public interface IPlayerConfigClientStorageManager<CS extends IPlayerConfigClien
 	public void setDynamicOptions(PlayerConfigDynamicOptions dynamicOptions);
 	void setAdmin(boolean admin);
 	boolean isAdmin();
-	void setConfigurableOptions(List<String> playerConfigurableOptions, List<String> opConfigurableOptions);
+	void setConfigurableOptions(List<String> playerConfigurableOptions, List<String> opConfigurableOptions, boolean claimsOpacitySupported);
+	//[Team Claims] whether the server has the claims opacity option (1.6.0 or newer)
+	boolean isClaimsOpacitySupported();
 	boolean isOptionPlayerConfigurable(IPlayerConfigOptionSpecAPI<?> option);
 	boolean isOptionOpConfigurable(IPlayerConfigOptionSpecAPI<?> option);
 	public CS getGlobalConfigForClaimOwner(UUID claimOwnerId);

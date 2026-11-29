@@ -76,7 +76,7 @@ public final class ChunkMapImage implements AutoCloseable {
 	 * @param terrain  the 16 x 16 pixels of the terrain, null if there is none
 	 * @param claimRgb  the colour of the claim over the chunk, -1 if it is not claimed
 	 */
-	public void paint(int column, int row, long signature, @Nullable int[] terrain, int claimRgb) {
+	public void paint(int column, int row, long signature, @Nullable int[] terrain, int claimRgb, int claimOpacity) {
 		int index = row * cells + column;
 		if(image == null || painted[index] == signature)
 			return;
@@ -88,7 +88,7 @@ public final class ChunkMapImage implements AutoCloseable {
 				boolean hasTerrain = base != 0;
 				int argb = hasTerrain ? base : background;
 				if(claimRgb >= 0)
-					argb = ClaimOverlay.blend(argb, claimRgb, hasTerrain ? ClaimOverlay.CLAIM_ALPHA : 255);
+					argb = ClaimOverlay.blend(argb, claimRgb, ClaimOverlay.withOpacity((hasTerrain ? ClaimOverlay.CLAIM_ALPHA : 255) << 24, claimOpacity) >>> 24);
 				image.setPixelRGBA(column * CHUNK_PIXELS + px, row * CHUNK_PIXELS + py, toAbgr(argb));
 			}
 		}

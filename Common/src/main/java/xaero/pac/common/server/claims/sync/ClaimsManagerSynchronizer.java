@@ -255,16 +255,19 @@ public final class ClaimsManagerSynchronizer implements IClaimsManagerSynchroniz
 	public ClientboundSubClaimPropertiesPacket.SubClaimProperties getSubClaimPropertiesForSync(IPlayerConfig subConfig, boolean afterReset){
 		String claimsName;
 		Integer claimsColor;
+		Integer claimsOpacity;//[Team Claims] sent next to the color, never inside it
 		if(subConfig instanceof PlayerSubConfig) {
 			claimsName = subConfig.getRaw(PlayerConfigOptions.CLAIMS_NAME);
 			claimsColor = subConfig.applyDefaultReplacer(PlayerConfigOptions.CLAIMS_COLOR, subConfig.getRaw(PlayerConfigOptions.CLAIMS_COLOR));
+			claimsOpacity = subConfig.getRaw(PlayerConfigOptions.CLAIMS_OPACITY);
 		} else {
 			claimsName = subConfig.getEffective(PlayerConfigOptions.CLAIMS_NAME);
 			claimsColor = subConfig.getEffective(PlayerConfigOptions.CLAIMS_COLOR);
+			claimsOpacity = subConfig.getEffective(PlayerConfigOptions.CLAIMS_OPACITY);
 		}
-		if(afterReset && claimsName == null && claimsColor == null)
+		if(afterReset && claimsName == null && claimsColor == null && claimsOpacity == null)
 			return null;
-		return new ClientboundSubClaimPropertiesPacket.SubClaimProperties(subConfig.getPlayerId(), subConfig.getSubIndex(), claimsName, claimsColor);
+		return new ClientboundSubClaimPropertiesPacket.SubClaimProperties(subConfig.getPlayerId(), subConfig.getSubIndex(), claimsName, claimsColor, claimsOpacity);
 	}
 
 	@Override

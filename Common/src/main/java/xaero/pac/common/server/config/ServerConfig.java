@@ -1023,6 +1023,7 @@ public class ServerConfig {
 							"claims.forceload.enabled",
 							"claims.name",
 							"claims.color",
+							"claims.opacity",
 							"claims.protection.exceptions.fullAccess",
 							"claims.protection.exceptions.buttonsByProjectiles",
 							"claims.protection.exceptions.targetsByProjectiles",

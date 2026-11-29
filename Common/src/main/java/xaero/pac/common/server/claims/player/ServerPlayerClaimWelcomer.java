@@ -100,7 +100,7 @@ public class ServerPlayerClaimWelcomer {
 		else
 			iconComponent = Component.literal("□");
 
-		MutableComponent subTitle = Component.translatable("gui.xaero.claims_welcome_message_format", subTitleText, iconComponent.withStyle(s -> s.withColor(claimColor)));
+		MutableComponent subTitle = Component.translatable("gui.xaero.claims_welcome_message_format", subTitleText, iconComponent.withStyle(s -> s.withColor(claimColor & 0xFFFFFF)));
 		ClientboundSetActionBarTextPacket packet = new ClientboundSetActionBarTextPacket(subTitle);
 		player.connection.send(packet);
 

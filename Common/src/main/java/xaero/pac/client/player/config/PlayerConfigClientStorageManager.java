@@ -48,6 +48,7 @@ public class PlayerConfigClientStorageManager implements IPlayerConfigClientStor
 	private boolean waitingForOtherPlayerConfig;
 	private PlayerConfigDynamicOptions dynamicOptions;
 	private boolean admin;
+	private boolean claimsOpacitySupported;
 	private final Set<String> playerConfigurableOptions;
 	private final Set<String> opConfigurableOptions;
 
@@ -118,6 +119,7 @@ public class PlayerConfigClientStorageManager implements IPlayerConfigClientStor
 	}
 
 	public void reset(){
+		claimsOpacitySupported = false;
 		playerConfigurableOptions.clear();
 		opConfigurableOptions.clear();
 		serverClaimsConfig.reset();
@@ -293,11 +295,17 @@ public class PlayerConfigClientStorageManager implements IPlayerConfigClientStor
 	}
 
 	@Override
-	public void setConfigurableOptions(List<String> playerConfigurableList, List<String> opConfigurableList) {
+	public void setConfigurableOptions(List<String> playerConfigurableList, List<String> opConfigurableList, boolean claimsOpacitySupported) {
+		this.claimsOpacitySupported = claimsOpacitySupported;
 		playerConfigurableOptions.clear();
 		playerConfigurableOptions.addAll(playerConfigurableList);
 		opConfigurableOptions.clear();
 		opConfigurableOptions.addAll(opConfigurableList);
+	}
+
+	@Override
+	public boolean isClaimsOpacitySupported() {
+		return claimsOpacitySupported;
 	}
 
 	@Override

@@ -143,8 +143,8 @@ public class ClaimsTabScreen extends HubTabScreen {
 	 * @param claim  the claim, null if the chunk is not claimed
 	 * @param owner  tells the owners (and their sub-configs) apart for the lines between claims, null if the chunk is not claimed
 	 */
-	private record Cell(int rgb, ClaimCategory category, boolean forceloaded, @Nullable IPlayerChunkClaimAPI claim, @Nullable OwnerKey owner) {
-		static final Cell EMPTY = new Cell(0, ClaimCategory.NONE, false, null, null);
+	private record Cell(int rgb, int opacity, ClaimCategory category, boolean forceloaded, @Nullable IPlayerChunkClaimAPI claim, @Nullable OwnerKey owner) {
+		static final Cell EMPTY = new Cell(0, 100, ClaimCategory.NONE, false, null, null);
 	}
 
 	private record OwnerKey(UUID owner, int subConfigIndex) {
@@ -311,7 +311,8 @@ public class ClaimsTabScreen extends HubTabScreen {
 		int rgb = claimsManager.getColor(claim, dimension) & 0xFFFFFF;
 		if(rgb == 0)
 			rgb = UNSYNCED_COLOR;
-		return new Cell(rgb, category, claim.isForceloadable(), claim, new OwnerKey(owner, claim.getSubConfigIndex()));
+		int opacity = OpenPartiesAndClaims.INSTANCE.getClientDataInternal().getClaimsManager().getOpacity(claim, dimension);
+		return new Cell(rgb, opacity, category, claim.isForceloadable(), claim, new OwnerKey(owner, claim.getSubConfigIndex()));
 	}
 
 	/**
@@ -361,8 +362,8 @@ public class ClaimsTabScreen extends HubTabScreen {
 				Cell data = cells[gz * count + gx];
 				TerrainCache.Entry picture = terrain.get(chunkXAt(gx), chunkZAt(gz));
 				boolean claimed = data.category() != ClaimCategory.NONE;
-				long signature = (picture == null ? 0L : picture.version()) << 25 | (claimed ? 1L << 24 | data.rgb() : 0L);
-				mapImage.paint(gx, gz, signature, picture == null ? null : picture.argb(), claimed ? data.rgb() : -1);
+				long signature = (picture == null ? 0L : picture.version()) << 32 | (claimed ? (long) data.opacity() << 25 | 1L << 24 | data.rgb() : 0L);
+				mapImage.paint(gx, gz, signature, picture == null ? null : picture.argb(), claimed ? data.rgb() : -1, data.opacity());
 			}
 		}
 	}
@@ -830,7 +831,9 @@ public class ClaimsTabScreen extends HubTabScreen {
 		int edges = ClaimOverlay.edges(data.owner(), ownerAt(gx, gz - 1, count), ownerAt(gx + 1, gz, count), ownerAt(gx, gz + 1, count), ownerAt(gx - 1, gz, count));
 		if(edges == 0)
 			return;
-		int color = ClaimOverlay.borderColor(data.rgb());
+		int color = ClaimOverlay.withOpacity(ClaimOverlay.borderColor(data.rgb()), data.opacity());
+		if((color >>> 24) == 0)
+			return;
 		if((edges & ClaimOverlay.NORTH) != 0)
 			guiGraphics.fill(x0, y0, x1, y0 + 1, color);
 		if((edges & ClaimOverlay.SOUTH) != 0)

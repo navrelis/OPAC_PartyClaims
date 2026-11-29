@@ -18,6 +18,8 @@
 
 package xaero.pac.client.gui.hub.map;
 
+import xaero.pac.common.claims.util.ClaimColors;
+
 import javax.annotation.Nullable;
 import java.util.Objects;
 
@@ -59,6 +61,16 @@ public final class ClaimOverlay {
 
 	private static int mix(int below, int above, int alpha) {
 		return (below * (255 - alpha) + above * alpha) / 255;
+	}
+
+	/**
+	 * [Team Claims] Multiplies the alpha of an ARGB colour by a claim opacity.
+	 *
+	 * @param opacity  the claims opacity, 0 to 100
+	 */
+	public static int withOpacity(int argb, int opacity) {
+		int alpha = Math.round((argb >>> 24) * ClaimColors.effectiveOpacity(opacity) / 100f);
+		return alpha << 24 | argb & 0xFFFFFF;
 	}
 
 	/**

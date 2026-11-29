@@ -62,8 +62,8 @@ public class ClientClaimsSyncHandler {
 		claimsManager.getPlayerClaimInfoManager().updatePlayerInfo(playerId, username, partyName, partyOwned);
 	}
 
-	public void onSubClaimInfo(UUID playerId, int subConfigIndex, String claimsName, Integer claimsColor) {
-		claimsManager.getPlayerClaimInfoManager().updateSubClaimInfo(playerId, subConfigIndex, claimsName, claimsColor);
+	public void onSubClaimInfo(UUID playerId, int subConfigIndex, String claimsName, Integer claimsColor, Integer claimsOpacity) {
+		claimsManager.getPlayerClaimInfoManager().updateSubClaimInfo(playerId, subConfigIndex, claimsName, claimsColor, claimsOpacity);
 	}
 	
 	public void onClaimState(PlayerChunkClaim claim) {

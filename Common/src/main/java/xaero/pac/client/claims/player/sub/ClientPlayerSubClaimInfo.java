@@ -23,6 +23,7 @@ public final class ClientPlayerSubClaimInfo {
 	private final int subIndex;
 	private String claimsName;
 	private Integer claimsColor;
+	private Integer claimsOpacity;
 
 	public ClientPlayerSubClaimInfo(int subIndex) {
 		this.subIndex = subIndex;
@@ -38,6 +39,15 @@ public final class ClientPlayerSubClaimInfo {
 
 	public void setClaimsColor(Integer claimsColor) {
 		this.claimsColor = claimsColor;
+	}
+
+	//[Team Claims] null: not set (a sub-claim uses the main opacity) or not sent by an older server
+	public Integer getClaimsOpacity() {
+		return claimsOpacity;
+	}
+
+	public void setClaimsOpacity(Integer claimsOpacity) {
+		this.claimsOpacity = claimsOpacity;
 	}
 
 	public void setClaimsName(String claimsName) {

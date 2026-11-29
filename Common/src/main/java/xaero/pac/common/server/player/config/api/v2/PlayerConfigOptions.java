@@ -86,6 +86,11 @@ public class PlayerConfigOptions {
 	 */
 	public static final IPlayerConfigOptionSpecAPI<Integer> CLAIMS_COLOR;
 	/**
+	 * [Team Claims] The opacity of the player's claimed chunks on the maps, 0 to 100 %. Separate from
+	 * {@link #CLAIMS_COLOR}, whose value and meaning are unchanged.
+	 */
+	public static final IPlayerConfigOptionSpecAPI<Integer> CLAIMS_OPACITY;
+	/**
 	 * The option used to store player groups. Can't be used directly, isn't up-to-date with effective player groups.
 	 */
 	public static final IPlayerConfigOptionSpecAPI<List<String>> CUSTOM_PLAYER_GROUPS;
@@ -460,6 +465,16 @@ public class PlayerConfigOptions {
 					return autoColor;
 				})
 				.setComment("Used as the color for your claims. Set to 0 to use the default automatic color.")
+				.setCategory(PlayerConfigOptionCategory.GENERAL_CLAIMS)
+				.setServerChangeHandler(PlayerConfigCommonChangeHandlers::handleClaimsProperty)
+				.setAffectsClaimsVisually(true)
+				.build(allOptions);
+		CLAIMS_OPACITY = PlayerConfigRangedOptionSpec.Builder.begin(PlayerConfigOptionValueTypes.INTEGER)
+				.setId(PlayerConfig.PLAYER_CONFIG_ROOT_DOT + "claims.opacity")
+				.setDefaultValue(100)
+				.setMinValue(0)
+				.setMaxValue(100)
+				.setComment("The opacity of your claims on the maps, from 0 to 100 percent. 100 is fully opaque, 0 hides the claim drawing (the claim itself stays).")
 				.setCategory(PlayerConfigOptionCategory.GENERAL_CLAIMS)
 				.setServerChangeHandler(PlayerConfigCommonChangeHandlers::handleClaimsProperty)
 				.setAffectsClaimsVisually(true)

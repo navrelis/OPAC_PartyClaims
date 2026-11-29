@@ -116,7 +116,7 @@ public class ClaimsAboutCommand {
 			context.getSource().sendSuccess(adaptiveLocalizer.supplierFor(casterPlayer, "gui.xaero_pac_ui_forceload_count", forceloadCountNumbers), true);
 			context.getSource().sendSuccess(adaptiveLocalizer.supplierFor(casterPlayer, "gui.xaero_pac_ui_claims_name", claimNameComponent), true);
 			int claimColor = usedSubConfig.getEffective(PlayerConfigOptions.CLAIMS_COLOR);
-			Component colorComponent = Component.literal(Integer.toUnsignedString(claimColor, 16).toUpperCase()).withStyle(s -> s.withColor(claimColor));
+			Component colorComponent = Component.literal(Integer.toUnsignedString(claimColor, 16).toUpperCase()).withStyle(s -> s.withColor(claimColor & 0xFFFFFF));
 			context.getSource().sendSuccess(adaptiveLocalizer.supplierFor(casterPlayer, "gui.xaero_pac_ui_claims_color", colorComponent), true);
 			context.getSource().sendSuccess(() -> Component.literal("=====").withStyle(s -> s.withColor(ChatFormatting.GRAY)), true);
 			return 1;
