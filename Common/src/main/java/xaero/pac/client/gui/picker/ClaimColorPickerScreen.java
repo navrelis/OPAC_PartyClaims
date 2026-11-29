@@ -213,6 +213,7 @@ public final class ClaimColorPickerScreen extends XPACScreen {
 			return;
 		}
 		if(!ClaimColorPickerSave.isTargetUnchanged(target.stillThere().getAsBoolean(), target.colorNow().get(), target.opacityNow().get(), model)) {
+			save = null;//the old result would hide the problem
 			problem = Component.translatable(KEY + "status_changed");
 			return;
 		}
@@ -236,6 +237,11 @@ public final class ClaimColorPickerScreen extends XPACScreen {
 		super.tick();
 		if(save == null || save.isDone())
 			return;
+		if(!target.stillThere().getAsBoolean()) {//the answers would go to the new config: stop waiting, result unknown
+			save.configGone();
+			onSaveDone();
+			return;
+		}
 		save.tick(new ClaimColorPickerSave.Replies() {
 			@Override
 			public int count(Option option) {
@@ -252,14 +258,16 @@ public final class ClaimColorPickerScreen extends XPACScreen {
 	}
 
 	private void onSaveDone() {
-		if(target.stillThere().getAsBoolean())//a replaced config already has the server's values
+		boolean stillThere = target.stillThere().getAsBoolean();
+		if(stillThere)//a replaced config already has the server's values
 			for(Write write : save.toRevert())
 				option(write.option()).setCastValue(write.before());
 		if(save.isAllSaved()) {
 			configScreen.refresh();//back to the config screen, rebuilt from the saved values
 			return;
 		}
-		model.rebase(target.colorNow().get(), target.opacityNow().get());
+		if(stillThere)//never from the storage of a replaced config; Done refuses to write to it anyway
+			model.rebase(target.colorNow().get(), target.opacityNow().get());
 		updateActive();
 	}
 
@@ -322,7 +330,7 @@ public final class ClaimColorPickerScreen extends XPACScreen {
 		if(save != null) {
 			for(ClaimColorPickerSave.Line line : save.lines()) {
 				MutableComponent names = optionNames(line.options());
-				int color = line.key().endsWith("_saved") ? SUCCESS_COLOR : line.key().endsWith("_unconfirmed") ? HINT_COLOR : WARNING_COLOR;
+				int color = line.key().endsWith("_saved") ? SUCCESS_COLOR : line.key().endsWith("_unconfirmed") || line.key().endsWith("_unknown") ? HINT_COLOR : WARNING_COLOR;
 				lines.add(new StatusLine(Component.translatable(line.key(), names), color));
 			}
 			return lines;

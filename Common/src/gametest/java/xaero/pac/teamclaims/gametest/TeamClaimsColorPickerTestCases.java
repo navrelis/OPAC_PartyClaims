@@ -22,6 +22,8 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * Dev/test-only, loader-neutral test bodies for the claim colour picker's logic (1.6.0): the sliders staying in step,
@@ -248,6 +250,89 @@ public final class TeamClaimsColorPickerTestCases {
         otherPlayer.sent(colour, true, replies.count(Option.COLOR));
         helper.assertTrue(otherPlayer.isDone() && otherPlayer.statusOf(Option.COLOR) == Status.UNCONFIRMED && !otherPlayer.isAllSaved()
                 && otherPlayer.toRevert().isEmpty(), "expected another player's config to be reported as sent but not confirmed");
+        helper.succeed();
+    }
+
+    /**
+     * The config replaced while Done waits for answers: the open writes stop at once with an unknown result (never SAVED
+     * without an answer), nothing is put back, and the writes already answered keep their result.
+     */
+    public static void configGoneWhileWaiting(GameTestHelper helper) {
+        FakeReplies replies = new FakeReplies();
+        Write colour = new Write(Option.COLOR, 0x123499, 0x123456);
+        Write opacity = new Write(Option.OPACITY, 55, 40);
+
+        ClaimColorPickerSave none = new ClaimColorPickerSave(true);
+        none.sent(colour, true, replies.count(Option.COLOR));
+        none.sent(opacity, true, replies.count(Option.OPACITY));
+        none.tick(replies);
+        none.configGone();
+        helper.assertTrue(none.isDone() && !none.isAllSaved() && none.toRevert().isEmpty()
+                && none.statusOf(Option.COLOR) == Status.UNKNOWN && none.statusOf(Option.OPACITY) == Status.UNKNOWN,
+                "expected both writes to stop with an unknown result and nothing to be put back");
+        List<ClaimColorPickerSave.Line> noneLines = none.lines();
+        helper.assertTrue(noneLines.size() == 1 && noneLines.get(0).key().endsWith("_unknown")
+                && noneLines.get(0).options().equals(List.of(Option.COLOR, Option.OPACITY)), "expected 'result unknown: colour, opacity', got " + noneLines);
+
+        ClaimColorPickerSave half = new ClaimColorPickerSave(true);
+        half.sent(colour, true, replies.count(Option.COLOR));
+        half.sent(opacity, true, replies.count(Option.OPACITY));
+        replies.answer(Option.COLOR, 0x123499);
+        half.tick(replies);
+        helper.assertTrue(!half.isDone() && half.statusOf(Option.COLOR) == Status.SAVED, "expected the colour saved and the opacity still waiting");
+        half.configGone();
+        helper.assertTrue(half.isDone() && !half.isAllSaved() && half.toRevert().isEmpty()
+                && half.statusOf(Option.COLOR) == Status.SAVED && half.statusOf(Option.OPACITY) == Status.UNKNOWN,
+                "expected the answered colour to stay saved, the opacity unknown and nothing put back");
+        List<ClaimColorPickerSave.Line> halfLines = half.lines();
+        helper.assertTrue(halfLines.size() == 2 && halfLines.get(0).key().endsWith("_unknown") && halfLines.get(0).options().equals(List.of(Option.OPACITY))
+                && halfLines.get(1).key().endsWith("_saved") && halfLines.get(1).options().equals(List.of(Option.COLOR)),
+                "expected 'result unknown: opacity' and 'saved: colour', got " + halfLines);
+        replies.answer(Option.OPACITY, 55);
+        half.tick(replies);
+        helper.assertTrue(half.statusOf(Option.OPACITY) == Status.UNKNOWN, "expected an answer after the stop not to count");
+
+        ClaimColorPickerSave refused = new ClaimColorPickerSave(true);
+        refused.sent(colour, true, replies.count(Option.COLOR));
+        refused.sent(opacity, true, replies.count(Option.OPACITY));
+        replies.answer(Option.COLOR, 0x123456);
+        refused.tick(replies);
+        refused.configGone();
+        helper.assertTrue(refused.statusOf(Option.COLOR) == Status.REFUSED && refused.statusOf(Option.OPACITY) == Status.UNKNOWN
+                && refused.toRevert().isEmpty(), "expected the refused colour to stay refused and the opacity unknown");
+        helper.succeed();
+    }
+
+    /**
+     * The automatic colour the picker shows: a constant for the global configs, unknown for the default player config
+     * (each player gets their own), the claim info for player and party claims configs only while the main colour is 0.
+     */
+    public static void automaticColorByConfigType(GameTestHelper helper) {
+        int[] reads = new int[1];
+        Supplier<Integer> claimInfo = () -> {
+            reads[0]++;
+            return 0x0141F3FF;//the top byte (party colour flag) is not part of the colour
+        };
+        for (PlayerConfigType type : List.of(PlayerConfigType.SERVER, PlayerConfigType.EXPIRED, PlayerConfigType.WILDERNESS)) {
+            helper.assertTrue(Objects.equals(ClaimColorPickerModel.usedAutomaticColor(type, 0, claimInfo), 0xAA0000)
+                    && Objects.equals(ClaimColorPickerModel.usedAutomaticColor(type, 0x123456, claimInfo), 0xAA0000),
+                    "expected AA0000 for " + type);
+        }
+        helper.assertTrue(ClaimColorPickerModel.usedAutomaticColor(PlayerConfigType.DEFAULT_PLAYER, 0, claimInfo) == null
+                && ClaimColorPickerModel.usedAutomaticColor(PlayerConfigType.DEFAULT_PLAYER, 0x123456, claimInfo) == null,
+                "expected no automatic colour for the default player config");
+        helper.assertTrue(reads[0] == 0, "expected the claim info not to be read for global configs");
+        for (PlayerConfigType type : List.of(PlayerConfigType.PLAYER, PlayerConfigType.PARTY_CLAIMS)) {
+            helper.assertTrue(Objects.equals(ClaimColorPickerModel.usedAutomaticColor(type, 0, claimInfo), 0x41F3FF),
+                    "expected the claim info's colour for " + type + " while the main colour is automatic");
+            reads[0] = 0;
+            helper.assertTrue(ClaimColorPickerModel.usedAutomaticColor(type, 0x123456, claimInfo) == null
+                    && ClaimColorPickerModel.usedAutomaticColor(type, null, claimInfo) == null && reads[0] == 0,
+                    "expected no automatic colour and no claim info read for " + type + " while the main colour is not 0");
+            helper.assertTrue(ClaimColorPickerModel.usedAutomaticColor(type, 0, () -> null) == null
+                    && ClaimColorPickerModel.usedAutomaticColor(type, 0, () -> 0xFF000000) == null,
+                    "expected no automatic colour for " + type + " without a usable claim info");
+        }
         helper.succeed();
     }
 

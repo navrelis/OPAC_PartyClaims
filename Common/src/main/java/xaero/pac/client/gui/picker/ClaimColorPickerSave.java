@@ -29,13 +29,14 @@ import java.util.Objects;
  * Done writes only the options that changed, each through the config screen's own row (one option per packet, as the
  * rows do). The server answers a write with the option's value: the written value when it was saved, the old value
  * when it was refused. A write without an answer runs into a timeout. Changes to another player's config are never
- * answered by the server, so they are reported as sent but not confirmed.
+ * answered by the server, so they are reported as sent but not confirmed. When the config is replaced while a write
+ * waits for its answer, the result of that write is unknown.
  */
 public final class ClaimColorPickerSave {
 
 	public enum Option { COLOR, OPACITY }
 
-	public enum Status { WAITING, SAVED, REFUSED, NO_REPLY, UNCONFIRMED }
+	public enum Status { WAITING, SAVED, REFUSED, NO_REPLY, UNCONFIRMED, UNKNOWN }
 
 	/** About 5 seconds. */
 	public static final int TIMEOUT_TICKS = 100;
@@ -127,6 +128,17 @@ public final class ClaimColorPickerSave {
 		}
 	}
 
+	/**
+	 * The config is no longer the one written to (deleted, replaced or being synced): stops waiting at once. The writes
+	 * still waiting get an unknown result; their answers would go to the new config, which already has the server's
+	 * values, so nothing is put back. Writes that were already answered keep their result.
+	 */
+	public void configGone() {
+		for(Pending p : pending)
+			if(p.status == Status.WAITING)
+				p.status = Status.UNKNOWN;
+	}
+
 	public boolean isDone() {
 		for(Pending p : pending)
 			if(p.status == Status.WAITING)
@@ -166,6 +178,7 @@ public final class ClaimColorPickerSave {
 		List<Line> lines = new ArrayList<>();
 		addLine(lines, Status.REFUSED, "gui.xaero_pac_color_picker_result_refused");
 		addLine(lines, Status.NO_REPLY, "gui.xaero_pac_color_picker_result_no_reply");
+		addLine(lines, Status.UNKNOWN, "gui.xaero_pac_color_picker_result_unknown");
 		addLine(lines, Status.UNCONFIRMED, "gui.xaero_pac_color_picker_result_unconfirmed");
 		addLine(lines, Status.SAVED, "gui.xaero_pac_color_picker_result_saved");
 		return lines;

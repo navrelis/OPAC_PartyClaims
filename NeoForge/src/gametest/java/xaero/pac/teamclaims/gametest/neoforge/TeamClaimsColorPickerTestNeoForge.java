@@ -62,4 +62,14 @@ public final class TeamClaimsColorPickerTestNeoForge {
         TeamClaimsColorPickerTestCases.configChangedMeanwhileThroughTheClientStorage(helper);
     }
 
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void configGoneWhileWaiting(GameTestHelper helper) {
+        TeamClaimsColorPickerTestCases.configGoneWhileWaiting(helper);
+    }
+
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void automaticColorByConfigType(GameTestHelper helper) {
+        TeamClaimsColorPickerTestCases.automaticColorByConfigType(helper);
+    }
+
 }

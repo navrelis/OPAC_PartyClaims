@@ -56,4 +56,14 @@ public class TeamClaimsColorPickerTest implements FabricGameTest {
         TeamClaimsColorPickerTestCases.configChangedMeanwhileThroughTheClientStorage(helper);
     }
 
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void configGoneWhileWaiting(GameTestHelper helper) {
+        TeamClaimsColorPickerTestCases.configGoneWhileWaiting(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void automaticColorByConfigType(GameTestHelper helper) {
+        TeamClaimsColorPickerTestCases.automaticColorByConfigType(helper);
+    }
+
 }

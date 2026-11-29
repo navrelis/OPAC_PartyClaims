@@ -404,6 +404,7 @@
 	"gui.xaero_pac_color_picker_status_changed" : "Die Konfiguration wurde inzwischen geändert. Nichts wurde gespeichert. Öffne den Farbwähler erneut.",
 	"gui.xaero_pac_color_picker_result_refused" : "Nicht gespeichert, abgelehnt: %s",
 	"gui.xaero_pac_color_picker_result_no_reply" : "Keine Antwort vom Server, gilt als nicht gespeichert: %s",
+	"gui.xaero_pac_color_picker_result_unknown" : "Konfiguration geändert, Ergebnis unbekannt: %s",
 	"gui.xaero_pac_color_picker_result_unconfirmed" : "Gesendet, aber der Server bestätigt Änderungen an der Konfiguration anderer Spieler nicht: %s",
 	"gui.xaero_pac_color_picker_result_saved" : "Gespeichert: %s",
 	"gui.xaero_pac_color_picker_option_color" : "Farbe",

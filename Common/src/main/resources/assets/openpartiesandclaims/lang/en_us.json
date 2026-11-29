@@ -1088,6 +1088,7 @@
 	"gui.xaero_pac_color_picker_status_changed" : "The config changed meanwhile. Nothing was saved. Open the picker again.",
 	"gui.xaero_pac_color_picker_result_refused" : "Not saved, refused: %s",
 	"gui.xaero_pac_color_picker_result_no_reply" : "No reply from the server, treated as not saved: %s",
+	"gui.xaero_pac_color_picker_result_unknown" : "Config changed while waiting, result unknown: %s",
 	"gui.xaero_pac_color_picker_result_unconfirmed" : "Sent, but the server does not confirm changes to other players' configs: %s",
 	"gui.xaero_pac_color_picker_result_saved" : "Saved: %s",
 	"gui.xaero_pac_color_picker_option_color" : "color",

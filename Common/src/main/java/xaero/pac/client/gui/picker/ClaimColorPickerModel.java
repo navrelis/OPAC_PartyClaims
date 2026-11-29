@@ -19,9 +19,12 @@
 package xaero.pac.client.gui.picker;
 
 import xaero.pac.common.claims.util.ClaimColors;
+import xaero.pac.common.claims.util.ClaimsConstants;
+import xaero.pac.common.server.player.config.api.PlayerConfigType;
 
 import javax.annotation.Nullable;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * [Team Claims] The values of the claim colour picker, without any GUI code.
@@ -239,6 +242,31 @@ public final class ClaimColorPickerModel {
 		if(!opacityEditable)
 			return;
 		opacity = Math.max(0, Math.min(ClaimColors.FULL_OPACITY, value));
+	}
+
+	/**
+	 * The colour that the automatic colour (stored 0) of a config really is, as far as the client can know it. Global
+	 * configs use a constant. The default player config has none of its own: each player who uses it gets their own.
+	 * Player and party claims configs: the colour of the claim info, which the client only knows while the main colour
+	 * is automatic (a sub-config's automatic colour is the main config's one).
+	 *
+	 * @param mainColor       the main config's stored colour
+	 * @param claimInfoColor  the claims colour of the claim info of the config's player or party owner, null if the client
+	 *                        has none; only read while the main colour is 0
+	 * @return null if not known
+	 */
+	@Nullable
+	public static Integer usedAutomaticColor(PlayerConfigType type, @Nullable Integer mainColor, Supplier<Integer> claimInfoColor) {
+		if(type == PlayerConfigType.DEFAULT_PLAYER)
+			return null;
+		if(type.isGlobal())
+			return ClaimsConstants.GLOBAL_CLAIM_DEFAULT_COLOR;
+		if(mainColor == null || mainColor != 0)
+			return null;
+		Integer used = claimInfoColor.get();
+		if(used == null || (used & 0xFFFFFF) == 0)
+			return null;
+		return used & 0xFFFFFF;
 	}
 
 	/** Selects the automatic colour; the sliders show the colour that is really used, if it is known. */
