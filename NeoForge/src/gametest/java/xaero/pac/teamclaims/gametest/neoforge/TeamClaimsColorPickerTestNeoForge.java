@@ -72,4 +72,9 @@ public final class TeamClaimsColorPickerTestNeoForge {
         TeamClaimsColorPickerTestCases.automaticColorByConfigType(helper);
     }
 
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void mapNoteForInactiveMaps(GameTestHelper helper) {
+        TeamClaimsColorPickerTestCases.mapNoteForInactiveMaps(helper);
+    }
+
 }

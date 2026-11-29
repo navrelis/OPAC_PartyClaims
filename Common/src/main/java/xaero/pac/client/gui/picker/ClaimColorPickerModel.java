@@ -269,6 +269,18 @@ public final class ClaimColorPickerModel {
 		return used & 0xFFFFFF;
 	}
 
+	/**
+	 * The note for installed maps of Xaero that draw every claim at 100 % (their claim opacity mixin is not active).
+	 *
+	 * @return the translation key, null for no note (no such map, or the opacity is not shown at all)
+	 */
+	@Nullable
+	public static String mapNoteKey(boolean opacityShown, boolean worldMapInactive, boolean minimapInactive) {
+		if(!opacityShown || !worldMapInactive && !minimapInactive)
+			return null;
+		return "gui.xaero_pac_color_picker_map_note_" + (!minimapInactive ? "world_map" : !worldMapInactive ? "minimap" : "both");
+	}
+
 	/** Selects the automatic colour; the sliders show the colour that is really used, if it is known. */
 	public void setAutomatic() {
 		if(!colorEditable)
