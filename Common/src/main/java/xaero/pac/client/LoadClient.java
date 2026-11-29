@@ -21,6 +21,7 @@ package xaero.pac.client;
 import xaero.pac.OpenPartiesAndClaims;
 import xaero.pac.client.claims.ClientClaimsManager;
 import xaero.pac.client.claims.sync.ClientClaimsSyncHandler;
+import xaero.pac.client.claims.xaeromaps.XaeroMap;
 import xaero.pac.client.controls.XPACKeyBindings;
 import xaero.pac.client.parties.party.ClientPartyStorage;
 import xaero.pac.client.patreon.Patreon;
@@ -53,6 +54,9 @@ public class LoadClient extends LoadCommon {
 				.build()
 				);
 		claimsManager.setClientData(modMain.getClientDataInternal());
+
+		//[Team Claims]
+		XaeroMap.warnAboutInactiveMaps();
 
 		Patreon.checkPatreon();
 	}

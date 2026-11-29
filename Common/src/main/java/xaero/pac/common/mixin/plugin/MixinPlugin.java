@@ -22,6 +22,7 @@ import com.google.common.collect.ImmutableMap;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
+import xaero.pac.client.claims.xaeromaps.XaeroMap;
 import xaero.pac.common.platform.MixinServices;
 import xaero.pac.common.platform.services.IPlatformMixinHelper;
 
@@ -130,7 +131,11 @@ public class MixinPlugin implements IMixinConfigPlugin {
 
 	@Override
 	public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
-
+		//[Team Claims] the client mixins for Xaero's maps only have an effect when they are completely applied
+		if(mixinClassName.startsWith("xaero.pac.common.mixin.xaeroworldmap."))
+			XaeroMap.WORLD_MAP.onMixinApplied(targetClass);
+		else if(mixinClassName.startsWith("xaero.pac.common.mixin.xaerominimap."))
+			XaeroMap.MINIMAP.onMixinApplied(targetClass);
 	}
 
 	@Override

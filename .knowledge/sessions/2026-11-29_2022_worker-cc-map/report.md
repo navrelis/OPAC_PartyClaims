@@ -12,3 +12,8 @@ Jars: the pack's `xaeroworldmap-fabric-1.21.1-1.47.0` and `xaerominimap-fabric-1
 - **Mixin (bytecode of sponge-mixin 0.15.5):** `required: false` only turns `InvalidMixinException` into a warning. A failed `require` is an `Error` and would break loading the map class. So: `defaultRequire: 0` and our own check in `postApply`; until it passes, the handlers change nothing.
 
 Injection points: `getClaimsColor` HEAD (remember, replaces RETURN: also overwritten when the method throws), `Integer.intValue` in `getColors` (2) and `getChunkHighlitColor` (1), `accountClaim` RETURN (World Map, hash; unchanged at 100 %).
+
+## Interim state (the final report replaces this section)
+
+- Tests came first: `:Fabric:runBootTest` with stubs (1f57f84f) ran 179 tests and 9 failed. All 9 are new and failed because the feature was missing. The 10th new test (100 % keeps the old result) and the 169 old tests passed.
+- The implementation (step 2) is committed but **not tested yet**: the first Fabric run with it is still going. Not started: NeoForge tests, clean builds, checking the jars, running the mixins on the real Xaero classes.
