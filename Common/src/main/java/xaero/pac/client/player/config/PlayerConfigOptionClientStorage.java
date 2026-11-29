@@ -127,7 +127,6 @@ public class PlayerConfigOptionClientStorage<T> implements IPlayerConfigOptionCl
 					.onDimensionSubConfigVisualChange(config, option);
 	}
 
-	@Override
 	//[Team Claims] counts a value from the server, so that the claim colour picker sees an answer even when the value is unchanged
 	public void countServerValue() {
 		serverValueCount++;
@@ -137,6 +136,7 @@ public class PlayerConfigOptionClientStorage<T> implements IPlayerConfigOptionCl
 		return serverValueCount;
 	}
 
+	@Override
 	@SuppressWarnings("unchecked")
 	public void setCastValue(Object value) {
 		if(value != null && !getType().isAssignableFrom(value.getClass()))
