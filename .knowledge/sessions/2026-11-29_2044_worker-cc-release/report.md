@@ -24,3 +24,22 @@ Background tasks: none started.
   - `ExportedJars/v1.6.0/opac-team-claims-fabric-1.21.1-v1.6.0.jar` 2,575,266 bytes sha256 cd5c1d1d9ce15baa1d3aab1d807908ee6f3c59973333a03eb4c60c854e7fda7f
   - `ExportedJars/v1.6.0/opac-team-claims-neoforge-1.21.1-v1.6.0.jar` 2,471,870 bytes sha256 4b6be769de0131dd987824aabc8cd9b1e0ae8367b4800f0f8f4faf1835b46c83
 - bb853d95 did not compile (a // comment cut the line); fixed in the next commit, reruns of the four main runs started 21:09.
+## Final state (cc-release phases 2-3)
+Commits: 7c1d4ac6 (F1/F3), merge = fast-forward to 59a0e873, c2fa751b (map note), 1d9ebb2a (1.6.0 version and docs), bb853d95 + 43344063 (map note test reads lang files via the mod's class; NeoForge), last commit = README test counts and this report.
+Tests (logs newer than the run start 21:08:38; jars built 20:57-21:00 on 1d9ebb2a, test code is not in the jars): `:NeoForge:runTeamClaimsGameTest` "All 192 required tests passed" (21:09:38), `:Fabric:runBootTest` 192 (21:10:28), `:NeoForge:runTeamClaimsGameTestFtb` 226 (21:11:21), `:Fabric:runBootTestFtb` 226 (21:12:13), save compat Fabric 4 (21:05:25), NeoForge 4 (21:06:06). 192 = 169 + 12 picker + 10 map + 1 map note test.
+Jars (not sources): `ExportedJars/v1.6.0/opac-team-claims-fabric-1.21.1-v1.6.0.jar` 2,575,266 bytes, sha256 cd5c1d1d9ce15baa1d3aab1d807908ee6f3c59973333a03eb4c60c854e7fda7f; `ExportedJars/v1.6.0/opac-team-claims-neoforge-1.21.1-v1.6.0.jar` 2,471,870 bytes, sha256 4b6be769de0131dd987824aabc8cd9b1e0ae8367b4800f0f8f4faf1835b46c83 (copies of `*/build/libs/open-parties-and-claims-*-1.21.1-1.6.0+opac.0.32.7.jar`, 0 gametest entries each).
+Server start: dedicated server from the built jars NOT CHECKED on both loaders (any real server needs `eula=true`, which I may not accept). Evidence instead (dev classes, headless game test servers of both loaders): no "Attempted to load class net/minecraft/client" / NoClassDefFoundError in the logs, `"claims.opacity"` present once in each run's `openpartiesandclaims-server.toml`.
+CurseForge changelog: `ExportedJars/v1.6.0/CURSEFORGE.md`, section "Changelog for this file". Map note texts (en/de) one line at 213x120 is estimated from glyph widths, not seen in game.
+Open points: F2 (false "refused", never a false success) and the party admin's refused write without answer are documented as known limits (README, CurseForge). F4 left as is. Going back to 1.5.0 with saved opacity is untested and documented as such.
+In-game checklist for final-check (Fabric and NeoForge client, World Map 1.47.0 + Minimap 26.6.0, 1.6.0 server):
+1 Player config > claims colour row > four-squares button: picker opens; sliders, hex (6 and 8 digits) and preview stay in step; Done = "Saved", back on the config screen.
+2 Opacity 0 %: claims invisible on World Map, Minimap and the hub Claims page; protection and names stay.
+3 Opacity 50 %: fill and border half as strong on both maps; 100 %: same as 1.5.0.
+4 Change opacity with World Map open and Minimap visible: both redraw without reopening; World Map keeps it after a restart.
+5 Automatic button: preview shows your real claim colour; default player config (op): preview "Auto".
+6 Sub-config: inherited colour/opacity lines; row reset = inherit.
+7 No warning about the maps in the log, and no map note in the picker; with another map version: one warning and the note.
+8 Cancel / Escape change nothing.
+9 New world, normal player, commands off: `claims.opacity` editable in the player config (fresh config); with a 1.5.0 server config file it is read-only until added by hand.
+10 German, GUI scale 4 at 1920x1080: picker texts and the map note on one line, nothing overlapping.
+Background tasks: none left running.
