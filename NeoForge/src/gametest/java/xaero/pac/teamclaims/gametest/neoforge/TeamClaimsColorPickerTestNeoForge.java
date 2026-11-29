@@ -1,0 +1,50 @@
+package xaero.pac.teamclaims.gametest.neoforge;
+
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import xaero.pac.teamclaims.gametest.TeamClaimsColorPickerTestCases;
+
+@GameTestHolder(TeamClaimsGameTestMod.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class TeamClaimsColorPickerTestNeoForge {
+
+    private TeamClaimsColorPickerTestNeoForge() {}
+
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void slidersStayInStepWithoutDrift(GameTestHelper helper) {
+        TeamClaimsColorPickerTestCases.slidersStayInStepWithoutDrift(helper);
+    }
+
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void greyBlackAndWhiteKeepHueAndSaturation(GameTestHelper helper) {
+        TeamClaimsColorPickerTestCases.greyBlackAndWhiteKeepHueAndSaturation(helper);
+    }
+
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void untouchedPickerWritesNothing(GameTestHelper helper) {
+        TeamClaimsColorPickerTestCases.untouchedPickerWritesNothing(helper);
+    }
+
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void doneWritesOnlyWhatChanged(GameTestHelper helper) {
+        TeamClaimsColorPickerTestCases.doneWritesOnlyWhatChanged(helper);
+    }
+
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void hexFieldOfThePicker(GameTestHelper helper) {
+        TeamClaimsColorPickerTestCases.hexFieldOfThePicker(helper);
+    }
+
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void serverAnswersAfterDone(GameTestHelper helper) {
+        TeamClaimsColorPickerTestCases.serverAnswersAfterDone(helper);
+    }
+
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void changedConfigIsNotWritten(GameTestHelper helper) {
+        TeamClaimsColorPickerTestCases.changedConfigIsNotWritten(helper);
+    }
+
+}
