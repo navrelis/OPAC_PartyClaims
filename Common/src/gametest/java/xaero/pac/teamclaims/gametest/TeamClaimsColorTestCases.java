@@ -253,6 +253,9 @@ public final class TeamClaimsColorTestCases {
             raw.add(new Raw(id, i - 1, i == 4 ? null : "Base" + i, colors[i], i == 1 ? null : 40));
         List<SubClaimProperties> withOpacity = raw.stream().map(r -> new SubClaimProperties(r.p(), r.i(), r.n(), r.c(), r.o())).toList();
         List<SubClaimProperties> withoutOpacity = raw.stream().map(r -> new SubClaimProperties(r.p(), r.i(), r.n(), r.c(), null)).toList();
+        // a decoder reads a missing name as "", in 1.5.0 as well
+        List<SubClaimProperties> receivedWithOpacity = raw.stream().map(r -> new SubClaimProperties(r.p(), r.i(), r.n() == null ? "" : r.n(), r.c(), r.o())).toList();
+        List<SubClaimProperties> receivedWithoutOpacity = raw.stream().map(r -> new SubClaimProperties(r.p(), r.i(), r.n() == null ? "" : r.n(), r.c(), null)).toList();
         byte[] newServer = encodeNew(withOpacity);
         byte[] newServerNoOpacity = encodeNew(withoutOpacity);
         byte[] oldServer = encode150(raw);
@@ -266,13 +269,13 @@ public final class TeamClaimsColorTestCases {
         List<SubClaimProperties> fromOld = decodeNew(oldServer);
         helper.assertTrue(fromOld != null && fromOld.size() == colors.length, "expected a new client to decode the 1.5.0 packet");
         for (int i = 0; i < colors.length; i++) {
-            helper.assertTrue(fromOld.get(i).toString().equals(withoutOpacity.get(i).toString()), "expected " + withoutOpacity.get(i) + ", got " + fromOld.get(i));
+            helper.assertTrue(fromOld.get(i).toString().equals(receivedWithoutOpacity.get(i).toString()), "expected " + receivedWithoutOpacity.get(i) + ", got " + fromOld.get(i));
             helper.assertTrue(ClaimColors.effectiveOpacity(fromOld.get(i).getClaimsOpacity()) == 100, "expected an old server's entry to draw at 100 %");
         }
         // new server -> new client: colour and opacity both arrive
         List<SubClaimProperties> fromNew = decodeNew(newServer);
         for (int i = 0; i < colors.length; i++)
-            helper.assertTrue(fromNew.get(i).toString().equals(withOpacity.get(i).toString()), "expected " + withOpacity.get(i) + ", got " + fromNew.get(i));
+            helper.assertTrue(fromNew.get(i).toString().equals(receivedWithOpacity.get(i).toString()), "expected " + receivedWithOpacity.get(i) + ", got " + fromNew.get(i));
 
         // the configurable options packet, which tells the client whether the server has the opacity option
         ClientboundPlayerConfigConfigurableOptionsPacket.Codec codec = new ClientboundPlayerConfigConfigurableOptionsPacket.Codec();
@@ -368,7 +371,7 @@ public final class TeamClaimsColorTestCases {
     }
 
     /**
-     * An existing 1.5.0 server config (player config target version 17) gets claims.opacity exactly once in each list
+     * An existing 1.5.0 server config (player config target version 16) gets claims.opacity exactly once in each list
      * that has claims.color, and a second load changes nothing. Runs the real updater on the live config, then
      * restores both lists.
      */
@@ -377,23 +380,23 @@ public final class TeamClaimsColorTestCases {
         List<String> savedOps = new ArrayList<>(ServerConfig.CONFIG.opConfigurablePlayerConfigOptions.get());
         try {
             ServerConfigUpdater updater = new ServerConfigUpdater();
-            helper.assertTrue(updater.getTargetPlayerConfigVersion() == 18, "expected 18 player config transformers, got " + updater.getTargetPlayerConfigVersion());
+            helper.assertTrue(updater.getTargetPlayerConfigVersion() == 17, "expected 17 player config transformers, got " + updater.getTargetPlayerConfigVersion());
             ServerConfig.CONFIG.playerConfigurablePlayerConfigOptions.set(new ArrayList<>(List.of("claims.name", "claims.color", "parties.name")));
             ServerConfig.CONFIG.opConfigurablePlayerConfigOptions.set(new ArrayList<>(List.of("claims.bonusChunkClaims")));
-            ServerInfo info = new ServerInfo(0, ServerInfo.CURRENT_VERSION, 17);
+            ServerInfo info = new ServerInfo(0, ServerInfo.CURRENT_VERSION, 16);
             updater.update(info);
             helper.assertTrue(ServerConfig.CONFIG.playerConfigurablePlayerConfigOptions.get().equals(List.of("claims.name", "claims.color", "parties.name", "claims.opacity")),
                     "expected claims.opacity once in the player list, got " + ServerConfig.CONFIG.playerConfigurablePlayerConfigOptions.get());
             helper.assertTrue(ServerConfig.CONFIG.opConfigurablePlayerConfigOptions.get().equals(List.of("claims.bonusChunkClaims")), "expected the op list without claims.color to stay");
-            helper.assertTrue(info.getTargetPlayerConfigVersion() == 18, "expected the target version 18 after the update");
+            helper.assertTrue(info.getTargetPlayerConfigVersion() == 17, "expected the target version 17 after the update");
             List<String> afterFirst = new ArrayList<>(ServerConfig.CONFIG.playerConfigurablePlayerConfigOptions.get());
             updater.update(info);
-            updater.update(new ServerInfo(0, ServerInfo.CURRENT_VERSION, 17));//even a repeated transformer adds no second entry
+            updater.update(new ServerInfo(0, ServerInfo.CURRENT_VERSION, 16));//even a repeated transformer adds no second entry
             helper.assertTrue(ServerConfig.CONFIG.playerConfigurablePlayerConfigOptions.get().equals(afterFirst), "expected a second load to change nothing");
 
             ServerConfig.CONFIG.playerConfigurablePlayerConfigOptions.set(new ArrayList<>(List.of("claims.name")));
             ServerConfig.CONFIG.opConfigurablePlayerConfigOptions.set(new ArrayList<>(List.of("playerConfig.claims.color")));
-            updater.update(new ServerInfo(0, ServerInfo.CURRENT_VERSION, 17));
+            updater.update(new ServerInfo(0, ServerInfo.CURRENT_VERSION, 16));
             helper.assertTrue(ServerConfig.CONFIG.playerConfigurablePlayerConfigOptions.get().equals(List.of("claims.name")), "expected the player list without claims.color to stay");
             helper.assertTrue(ServerConfig.CONFIG.opConfigurablePlayerConfigOptions.get().equals(List.of("playerConfig.claims.color", "claims.opacity")),
                     "expected claims.opacity once in the op list, got " + ServerConfig.CONFIG.opConfigurablePlayerConfigOptions.get());
