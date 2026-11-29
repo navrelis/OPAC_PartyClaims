@@ -14,6 +14,9 @@ description='''Headless gametests for the Team Claims layer of Open Parties and 
 [[mixins]]
 config="opac_teamclaims_gametest.mixins.json"
 
+[[mixins]]
+config="opac_teamclaims_gametest_xaeromaps.mixins.json"
+
 [[dependencies.opac_teamclaims_gametest]]
     modId="openpartiesandclaims"
     type="required"

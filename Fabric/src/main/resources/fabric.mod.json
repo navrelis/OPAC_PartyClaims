@@ -31,7 +31,11 @@
     "mixins": [
       "${mod_id}.mixins.json",
       "${mod_id}.fabric.mixins.json",
-      "${mod_id}.worldmap.mixins.json"
+      "${mod_id}.worldmap.mixins.json",
+      {
+        "config": "${mod_id}.xaeromaps.mixins.json",
+        "environment": "client"
+      }
     ],
   
     "depends": {
