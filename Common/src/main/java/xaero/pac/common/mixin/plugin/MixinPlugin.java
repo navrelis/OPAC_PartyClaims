@@ -41,6 +41,11 @@ public class MixinPlugin implements IMixinConfigPlugin {
 
 	@Override
 	public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+		return shouldApplyMixin(MixinServices.PLATFORM, mixinClassName);
+	}
+
+	//[Team Claims] with the platform as a parameter for the tests
+	public boolean shouldApplyMixin(IPlatformMixinHelper<?, ?> platform, String mixinClassName) {
 		String modReq = MIXIN_MOD_REQ_MAP.get(mixinClassName);
 		if(modReq == null){
 			int mixinPackageIndex = mixinClassName.indexOf(".mixin.");
@@ -77,7 +82,7 @@ public class MixinPlugin implements IMixinConfigPlugin {
 					.replaceAll("_", ".")
 					.replaceAll("H", "-")
 					.replaceAll("P", "+");
-		return isBreakRequirement != isModRequirementMet(MixinServices.PLATFORM, modId, minVersion, maxVersion);
+		return isBreakRequirement != isModRequirementMet(platform, modId, minVersion, maxVersion);
 	}
 
 	public <M, V extends Comparable<V>> boolean isModRequirementMet(
