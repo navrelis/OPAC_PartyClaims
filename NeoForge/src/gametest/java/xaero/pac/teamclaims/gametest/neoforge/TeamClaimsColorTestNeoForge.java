@@ -62,4 +62,24 @@ public final class TeamClaimsColorTestNeoForge {
         TeamClaimsColorTestCases.teamOpacityIsSharedAndPersisted(helper);
     }
 
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void oldAndNewClientsAndServersOnTheWire(GameTestHelper helper) {
+        TeamClaimsColorTestCases.oldAndNewClientsAndServersOnTheWire(helper);
+    }
+
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void eightDigitColourFromAnOldClient(GameTestHelper helper) {
+        TeamClaimsColorTestCases.eightDigitColourFromAnOldClient(helper);
+    }
+
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void savedColoursAreDrawnAsBefore(GameTestHelper helper) {
+        TeamClaimsColorTestCases.savedColoursAreDrawnAsBefore(helper);
+    }
+
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void existingServerConfigGetsOpacityOnce(GameTestHelper helper) {
+        TeamClaimsColorTestCases.existingServerConfigGetsOpacityOnce(helper);
+    }
+
 }

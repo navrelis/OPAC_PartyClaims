@@ -708,6 +708,9 @@ public final class PlayerConfigScreen extends WidgetListScreen {
 						|| optionStorage.getOption() == PlayerConfigOptions.USED_SUBCLAIM
 						|| optionStorage.getOption() == PlayerConfigOptions.USED_SERVER_SUBCLAIM
 						|| optionStorage.getOption() == PlayerConfigOptions.USED_PARTY_SUBCLAIM
+						//[Team Claims] the claims opacity only exists on servers that support it (1.6.0 or newer)
+						|| optionStorage.getOption() == PlayerConfigOptions.CLAIMS_OPACITY
+							&& !OpenPartiesAndClaims.INSTANCE.getClientDataInternal().getPlayerConfigStorageManager().isClaimsOpacitySupported()
 				)
 					return;
 				if(optionValueSourceData instanceof PlayerSubConfigClientStorage &&

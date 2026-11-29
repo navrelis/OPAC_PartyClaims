@@ -105,7 +105,7 @@ public final class ClientPlayerClaimInfoManager extends PlayerClaimInfoManager<C
 	@Override
 	protected void onAdd(ClientPlayerClaimInfo playerInfo) {
 		super.onAdd(playerInfo);
-		updateSubClaimInfo(playerInfo.getPlayerId(), -1, "", 0);//ensuring something is always there for the main sub
+		updateSubClaimInfo(playerInfo.getPlayerId(), -1, "", 0, null);//ensuring something is always there for the main sub
 	}
 
 	public void updatePlayerInfo(UUID playerId, String username, Component partyName, boolean partyOwned) {

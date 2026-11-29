@@ -47,6 +47,7 @@
 	"gui.xaero_pac_party_screen_time_days" : "%1$s T %2$s Std.",
 	"gui.xaero_pac_party_screen_time_hours" : "%1$s Std. %2$s Min.",
 	"gui.xaero_pac_party_screen_time_minutes" : "%1$s Min.",
+	"gui.xaero_pac_player_config_playerConfig.claims.opacity" : "Deckkraft des Claim-Bereichs",
 	"gui.xaero_pac_team_claims_admin_only" : "[Team Claims] Nur Party-Admins können die Einstellungen der Team-Sub-Config ändern.",
 	"gui.xaero_pac_team_claims_sub_delete_denied" : "[Team Claims] Team-Sub-Configs können nicht manuell gelöscht werden. Verlasse die Party, um sie zu entfernen.",
 	"gui.xaero_pac_team_claims_team_claim_limit" : "[Team Claims] Claimen nicht möglich: Das Team-Claim-Limit ist erreicht (%1$s / %2$s).",

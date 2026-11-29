@@ -56,4 +56,24 @@ public class TeamClaimsColorTest implements FabricGameTest {
         TeamClaimsColorTestCases.teamOpacityIsSharedAndPersisted(helper);
     }
 
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void oldAndNewClientsAndServersOnTheWire(GameTestHelper helper) {
+        TeamClaimsColorTestCases.oldAndNewClientsAndServersOnTheWire(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void eightDigitColourFromAnOldClient(GameTestHelper helper) {
+        TeamClaimsColorTestCases.eightDigitColourFromAnOldClient(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void savedColoursAreDrawnAsBefore(GameTestHelper helper) {
+        TeamClaimsColorTestCases.savedColoursAreDrawnAsBefore(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void existingServerConfigGetsOpacityOnce(GameTestHelper helper) {
+        TeamClaimsColorTestCases.existingServerConfigGetsOpacityOnce(helper);
+    }
+
 }
