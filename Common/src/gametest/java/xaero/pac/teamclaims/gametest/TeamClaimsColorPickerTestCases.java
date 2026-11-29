@@ -1,6 +1,7 @@
 package xaero.pac.teamclaims.gametest;
 
 import net.minecraft.gametest.framework.GameTestHelper;
+import xaero.pac.client.gui.picker.ClaimColorPickerLayout;
 import xaero.pac.client.gui.picker.ClaimColorPickerModel;
 import xaero.pac.client.gui.picker.ClaimColorPickerModel.ColorMode;
 import xaero.pac.client.gui.picker.ClaimColorPickerModel.HexResult;
@@ -254,6 +255,32 @@ public final class TeamClaimsColorPickerTestCases {
         helper.assertTrue(ClaimColorPickerSave.isTargetUnchanged(true, 0x123456, null, noOpacity), "expected a hidden opacity not to matter");
         model.rebase(0x003456, 40);
         helper.assertTrue(ClaimColorPickerSave.writes(model).isEmpty(), "expected nothing left to write after the server saved it");
+        helper.succeed();
+    }
+
+    /**
+     * The layout fits without overlaps at GUI scale 4 in an 854 x 480 window (213 x 120), at 1920 x 1080 with scale 4
+     * (480 x 270) and at larger sizes, with and without the opacity slider.
+     */
+    public static void layoutFitsSmallAndLargeScreens(GameTestHelper helper) {
+        int[][] sizes = {{213, 120}, {480, 270}, {427, 240}, {320, 180}, {640, 360}, {960, 540}};
+        for (int[] size : sizes) {
+            for (boolean opacity : new boolean[]{true, false}) {
+                ClaimColorPickerLayout layout = ClaimColorPickerLayout.compute(size[0], size[1], opacity);
+                List<ClaimColorPickerLayout.Box> boxes = layout.boxes();
+                String where = size[0] + "x" + size[1] + (opacity ? " with" : " without") + " opacity";
+                helper.assertTrue((layout.opacity != null) == opacity, "expected the opacity slider only with opacity support at " + where);
+                for (int i = 0; i < boxes.size(); i++) {
+                    helper.assertTrue(boxes.get(i).isInside(size[0], size[1]), "expected box " + i + " " + boxes.get(i) + " inside the screen at " + where);
+                    helper.assertTrue(boxes.get(i).w() > 0 && boxes.get(i).h() >= ClaimColorPickerLayout.LINE_HEIGHT, "expected box " + i + " to have room at " + where);
+                    for (int j = i + 1; j < boxes.size(); j++)
+                        helper.assertTrue(!boxes.get(i).overlaps(boxes.get(j)), "expected boxes " + i + " and " + j + " not to overlap at " + where);
+                }
+                helper.assertTrue(layout.hex.w() >= 54 && layout.oldPreview.w() >= 20, "expected room for 8 hex digits and the preview at " + where);
+            }
+        }
+        helper.assertTrue(ClaimColorPickerLayout.compute(213, 120, true).compact, "expected the compact layout at 213x120");
+        helper.assertTrue(!ClaimColorPickerLayout.compute(480, 270, true).compact, "expected the normal layout at 480x270");
         helper.succeed();
     }
 

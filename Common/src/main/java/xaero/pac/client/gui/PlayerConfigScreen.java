@@ -39,11 +39,15 @@ import xaero.pac.client.gui.configview.ConfigResetRule;
 import xaero.pac.client.gui.configview.ConfigViewLayout;
 import xaero.pac.client.gui.configview.ConfigViewState;
 import xaero.pac.client.gui.group.PlayerGroupsScreen;
+import xaero.pac.client.gui.picker.ClaimColorPickerModel;
+import xaero.pac.client.gui.picker.ClaimColorPickerScreen;
 import xaero.pac.client.gui.widget.value.BooleanValueHolder;
 import xaero.pac.client.player.config.IPlayerConfigClientStorageManager;
 import xaero.pac.client.player.config.PlayerConfigClientStorage;
 import xaero.pac.client.player.config.PlayerConfigStringableOptionClientStorage;
 import xaero.pac.client.player.config.sub.PlayerSubConfigClientStorage;
+import xaero.pac.client.player.config.util.ClientPlayerConfigUtils;
+import xaero.pac.common.claims.util.ClaimColors;
 import xaero.pac.common.misc.ListFactory;
 import xaero.pac.common.server.player.config.PlayerConfig;
 import xaero.pac.common.server.player.config.PlayerConfigHexOptionSpec;
@@ -57,6 +61,7 @@ import javax.annotation.Nonnull;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.function.*;
 import java.util.stream.Stream;
 
@@ -647,6 +652,68 @@ public final class PlayerConfigScreen extends WidgetListScreen {
 			return member.isOwner() || member.getRank() == xaero.pac.common.parties.party.member.PartyMemberRank.ADMIN;
 		}
 
+		// [Team Claims] the rows the claim colour picker writes through
+		private static final class PickerRows {
+			private ConfigOptionRowListElement colorRow;
+			private TextWidgetListElement colorElement;
+			private TextWidgetListElement opacityElement;
+			private PlayerConfigStringableOptionClientStorage<Integer> colorOption;
+			private PlayerConfigStringableOptionClientStorage<Integer> opacityOption;
+			private boolean colorMutable;
+			private boolean opacityMutable;
+
+			@SuppressWarnings("unchecked")
+			private void setColor(ConfigOptionRowListElement row, TextWidgetListElement element, PlayerConfigStringableOptionClientStorage<?> option, boolean mutable){
+				colorRow = row;
+				colorElement = element;
+				colorOption = (PlayerConfigStringableOptionClientStorage<Integer>) option;
+				colorMutable = mutable;
+			}
+
+			@SuppressWarnings("unchecked")
+			private void setOpacity(TextWidgetListElement element, PlayerConfigStringableOptionClientStorage<?> option, boolean mutable){
+				opacityElement = element;
+				opacityOption = (PlayerConfigStringableOptionClientStorage<Integer>) option;
+				opacityMutable = mutable;
+			}
+		}
+
+		// [Team Claims] opens the claim colour picker for the config (or sub-config) this screen shows. The opacity is only
+		// there where its row is (servers with opacity support). The picker writes nothing once the config was deleted,
+		// replaced by a new sync, or changed.
+		private void openColorPicker(PlayerConfigScreen screen, PickerRows rows, PlayerConfigClientStorage source){
+			var clientData = OpenPartiesAndClaims.INSTANCE.getClientDataInternal();
+			PlayerConfigClientStorage main = data;
+			boolean otherPlayer = main.getType() == PlayerConfigType.PLAYER && main.getOwner() != null;
+			Integer usedAutomaticColor = null;
+			if(main.getType() == PlayerConfigType.PLAYER && Minecraft.getInstance().player != null) {
+				UUID claimOwner = otherPlayer ? main.getOwner() : Minecraft.getInstance().player.getUUID();
+				var claimsManager = clientData.getClaimsManager();
+				if(claimsManager.hasPlayerInfo(claimOwner)) {
+					int used = claimsManager.getPlayerInfo(claimOwner).getClaimsColor() & 0xFFFFFF;
+					usedAutomaticColor = used == 0 ? null : used;
+				}
+			}
+			Supplier<Integer> colorNow = () -> getOptionValue(source, defaultPlayerConfigData, rows.colorOption);
+			Supplier<Integer> opacityNow = () -> rows.opacityOption == null ? null : getOptionValue(source, defaultPlayerConfigData, rows.opacityOption);
+			Integer inheritedColor = null;
+			int inheritedOpacity = ClaimColors.FULL_OPACITY;
+			if(source != main) {
+				Integer mainColor = getOptionValue(main, defaultPlayerConfigData, main.getOption(PlayerConfigOptions.CLAIMS_COLOR));
+				inheritedColor = mainColor == null || mainColor == 0 ? usedAutomaticColor : mainColor;
+				inheritedOpacity = ClaimColors.effectiveOpacity(getOptionValue(main, defaultPlayerConfigData, main.getOption(PlayerConfigOptions.CLAIMS_OPACITY)));
+			}
+			ClaimColorPickerModel model = new ClaimColorPickerModel(colorNow.get(), usedAutomaticColor, inheritedColor,
+					opacityNow.get(), inheritedOpacity, rows.colorMutable, rows.opacityMutable, rows.opacityOption != null);
+			var manager = clientData.getPlayerConfigStorageManager();
+			BooleanSupplier stillThere = () -> (Object) ClientPlayerConfigUtils.getTargetConfig(otherPlayer, main.getType(), manager) == main
+					&& !main.isSyncInProgress() && !source.isBeingDeleted()
+					&& (source == main || main.getSubConfig(source.getSubId()) == source);
+			ClaimColorPickerScreen.Target target = new ClaimColorPickerScreen.Target(rows.colorElement, rows.opacityElement,
+					rows.colorOption, rows.opacityOption, colorNow, opacityNow, stillThere, !otherPlayer);
+			Minecraft.getInstance().setScreen(new ClaimColorPickerScreen(screen, target, model));
+		}
+
 		public PlayerConfigScreen build() {
 			if(manager == null || data == null)
 				throw new IllegalStateException();
@@ -698,6 +765,7 @@ public final class PlayerConfigScreen extends WidgetListScreen {
 			boolean subConfigSelected = data.isSubConfigSelected();
 			PlayerConfigClientStorage optionValueSourceData = subConfigSelected ? data.getOrCreateSubConfig(data.getSelectedSubConfig()) : data;
 			boolean beingDeleted = optionValueSourceData.isBeingDeleted();
+			PickerRows pickerRows = new PickerRows();
 			Stream<PlayerConfigStringableOptionClientStorage<?>> optionStream = syncInProgress || beingDeleted ?
 					Stream.empty() :
 					optionValueSourceData.typedOptionStream();
@@ -740,8 +808,9 @@ public final class PlayerConfigScreen extends WidgetListScreen {
 					} else if(type == Double.class || type == Float.class)
 						filter = s -> s != null && s.matches("^[-\\.0-9]*$");
 					
+					boolean colorRow = optionStorage.getOption() == PlayerConfigOptions.CLAIMS_COLOR;
 					TextWidgetListElement.Builder elementBuilder = TextWidgetListElement.Builder.begin()
-							.setW(optionWidth)
+							.setW(colorRow ? optionWidth - ConfigOptionRowListElement.PICKER_SLOT : optionWidth)//[Team Claims] room for the picker button
 							.setH(elementHeight)
 							.setTitle(optionTitle)
 							.setTooltip(tooltip)
@@ -765,9 +834,18 @@ public final class PlayerConfigScreen extends WidgetListScreen {
 						elementBuilder.setMaxLength(((PlayerConfigStringOptionSpec) optionStorage.getOption()).getMaxLength());
 					else if(optionStorage.getOption() instanceof PlayerConfigHexOptionSpec)
 						elementBuilder.setMaxLength(8);
-					optionRows.add(createTextRow(optionStorage, elementBuilder.build(), optionValueSourceData, mutable));
+					TextWidgetListElement textElement = elementBuilder.build();
+					OptionRow textRow = createTextRow(optionStorage, textElement, optionValueSourceData, mutable);
+					optionRows.add(textRow);
+					if(colorRow)
+						pickerRows.setColor(textRow.element(), textElement, optionStorage, mutable);
+					else if(optionStorage.getOption() == PlayerConfigOptions.CLAIMS_OPACITY)
+						pickerRows.setOpacity(textElement, optionStorage, mutable);
 				}
 			});
+			if(pickerRows.colorRow != null)
+				pickerRows.colorRow.setPicker(screen -> openColorPicker((PlayerConfigScreen) screen, pickerRows, optionValueSourceData),
+						pickerRows.colorMutable || pickerRows.opacityMutable);
 
 			return new PlayerConfigScreen(elements, optionRows, ConfigViewState.forType(data.getType().name()), listFactory.get(), refreshHandler, escape, parent, title, data, optionValueSourceData, syncInProgress, optionValueSourceData.isBeingDeleted(), mainTitle, otherPlayerName);
 		}

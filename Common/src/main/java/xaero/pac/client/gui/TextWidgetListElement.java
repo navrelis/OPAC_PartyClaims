@@ -99,10 +99,23 @@ public final class TextWidgetListElement extends SimpleValueWidgetListElement<St
 		}
 	}
 
-	//[Team Claims] the reset button of the config screen: puts the text in the box and confirms it like the confirm button
-	public void setValueAndConfirm(String text){
+	//[Team Claims] the reset button of the config screen and the claim colour picker: puts the text in the box and confirms
+	//it like the confirm button; a row that was never on the screen (another page, a closed group) has no box yet.
+	//Returns whether the value passed the validator and went to the responder.
+	public boolean setValueAndConfirm(String text){
+		if(editBox == null) {
+			draftValue = text;
+			if(!validator.test(draftValue))
+				return false;
+			valueConfirmResponder.accept(this, draftValue);
+			confirmedText = draftValue;
+			return true;
+		}
 		editBox.setValue(text);
+		if(!validator.test(draftValue))
+			return false;
 		onConfirmButton(confirmButton);
+		return true;
 	}
 
 	public void clearBox(){
