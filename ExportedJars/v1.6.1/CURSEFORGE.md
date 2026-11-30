@@ -17,13 +17,7 @@ FTB Teams is an **optional dependency** (relationship type "Optional Dependency"
 Paste this into the CurseForge "Summary" field (max 256 characters, this one has 246):
 
 ```
-Open Parties and Claims 0.32.7 for Minecraft 1.21.1, with Team Claims 1.6.1
-
-Fixed since 1.6.0:
-- When a world or server stops, the mod no longer keeps that server in memory until the next world starts (singleplayer: after leaving a world). This happens after the world is saved, on Fabric and NeoForge.
-- A new automated game test for this on both loaders.
-
-Claims, protection, configs, the maps and the network version (7001) are unchanged. 1.6.0 and 1.6.1 clients and servers can be mixed.
+Open Parties and Claims 0.32.7 with real team bases: a team claim pool per party, a hub menu on P with a claim map and admin menu, a claim colour picker with opacity, Xaero's World Map entries (Fabric), FTB Teams sync. Fabric and NeoForge 1.21.1.
 ```
 
 ## Categories
@@ -45,17 +39,13 @@ Release type: 1.6.1 is released as **Release** for both files (as 1.6.0 was). It
 Paste this into the CurseForge "Changelog" field of each file:
 
 ```
-Open Parties and Claims 0.32.7 for Minecraft 1.21.1, with Team Claims 1.6.0
+Open Parties and Claims 0.32.7 for Minecraft 1.21.1, with Team Claims 1.6.1
 
-New since 1.5.0:
-- Claim opacity: a new player config option "claims.opacity" (0 to 100 %, default 100 %) sets how strongly your claims are drawn, with the same main config, sub-config, team and permission rules as the claim colour. It is shown on the Claims page of the hub and on Xaero's World Map 1.47.0 and Xaero's Minimap 26.6.0, on Fabric and NeoForge. At 0 % a claim is not drawn; its protection, name and tooltips stay.
-- Other versions of World Map and Minimap work as before but draw every claim at 100 %, and the log has one warning per such map. Map editions with another mod id (for example Fair-Play Minimap) draw every claim at 100 % without a warning.
-- Colour picker: the claim colour option of the config screens has a new button that opens a picker with red, green and blue, hue, saturation and lightness, and opacity sliders, a hex field (RRGGBB, or AARRGGBB with the opacity), the old and new colour side by side on a checkerboard, and an Automatic button. Done saves only what changed and says what the server did (saved, refused, or no reply); Cancel and Escape save nothing. Options you may not change stay read-only. The picker says so when an installed map draws claims at 100 %.
-- Known limits of the picker: it can show "refused" for a change that was saved when another answer for the same option arrives at the same moment (it never shows "saved" for a change that was not saved). A party admin who is not the party owner gets no answer when the server refuses a change to the party claims config, so the picker shows "no reply" after about 5 seconds.
-- Server config: existing worlds get "claims.opacity" added once next to "claims.color" in the lists of options players and operators can change. If you start a NEW world with a server config file from 1.5.0 (openpartiesandclaims-server.toml), add "claims.opacity" by hand next to "claims.color" in playerConfigurablePlayerConfigOptions (and in opConfigurablePlayerConfigOptions if "claims.color" is there), or players cannot change their opacity.
-- New automated game tests for the opacity, the picker and the map support on both loaders.
+Fixed since 1.6.0:
+- When a world or server stops, the mod no longer keeps that server in memory until the next world starts (singleplayer: after leaving a world). This happens after the world is saved, on Fabric and NeoForge.
+- A new automated game test for this on both loaders.
 
-The network version (7001) and the 1.5.0 packets are unchanged, so 1.5.0 and 1.6.0 clients and servers can be mixed: the opacity only works where both sides have 1.6.0, and claims are drawn at 100 % otherwise. Colours saved before (also 8-digit ones) are kept and drawn as before. Going back to 1.5.0 was not tested with saved opacity values: keep a backup.
+Claims, protection, configs, the maps and the network version (7001) are unchanged. 1.6.0 and 1.6.1 clients and servers can be mixed.
 ```
 
 ## Description
