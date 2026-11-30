@@ -96,6 +96,7 @@ public class CommonEventsFabric extends CommonEvents {
 		ServerPlayerEvents.COPY_FROM.register(this::onPlayerClone);
 		ServerLifecycleEvents.SERVER_STARTED.register(this::onServerStarting);
 		ServerLifecycleEvents.SERVER_STOPPING.register(this::onServerStopping);
+		ServerLifecycleEvents.SERVER_STOPPED.register(this::onServerStopped);//[Team Claims]
 		ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register(this::onPlayerChangedDimension);
 		ServerTickEvents.START_SERVER_TICK.register(server -> onServerTick(server, true));
 		ServerTickEvents.END_SERVER_TICK.register(server -> onServerTick(server, false));

@@ -9,9 +9,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
+import xaero.pac.OpenPartiesAndClaims;
 import xaero.pac.common.claims.player.api.IPlayerChunkClaimAPI;
 import xaero.pac.common.claims.result.api.AreaClaimResult;
 import xaero.pac.common.claims.result.api.ClaimResult;
+import xaero.pac.common.event.CommonEvents;
 import xaero.pac.common.parties.party.member.PartyMemberRank;
 import xaero.pac.common.player.config.PlayerConfigConstants;
 import xaero.pac.common.server.api.OpenPACServerAPI;
@@ -30,6 +32,7 @@ import xaero.pac.teamclaims.config.TeamConfig;
 import xaero.pac.teamclaims.config.TeamConfigManager;
 
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -592,6 +595,44 @@ public final class TeamClaimsHardeningTestCases {
                 throw e;
             }
         });
+    }
+
+    /**
+     * The server a world started with is let go once it has stopped (the stopped event comes after saving), so it
+     * isn't kept in memory until the next world starts. The cleanup of an older server never clears a server that
+     * started after it, and running it twice does nothing more. The running server and an empty object of its class
+     * stand in for the two servers; the field is put back at the end.
+     */
+    public static void stoppedServerIsLetGo(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        CommonEvents events = OpenPartiesAndClaims.INSTANCE.getCommonEvents();
+        MinecraftServer before = CommonEvents.lastServerStarted;
+        try {
+            helper.assertTrue(before == server, "expected the running server in lastServerStarted, got " + before);
+            events.onServerStopped(emptyServerOfClass(server.getClass()));
+            helper.assertTrue(CommonEvents.lastServerStarted == server,
+                    "the cleanup of an older server cleared the server that started after it");
+            events.onServerStopped(server);
+            helper.assertTrue(CommonEvents.lastServerStarted == null,
+                    "expected the stopped server to be let go, got " + CommonEvents.lastServerStarted);
+            events.onServerStopped(server);
+            helper.assertTrue(CommonEvents.lastServerStarted == null, "expected the field to stay empty");
+        } finally {
+            CommonEvents.lastServerStarted = before;
+        }
+        helper.succeed();
+    }
+
+    /** A second server object, never started: only its identity is used. */
+    private static MinecraftServer emptyServerOfClass(Class<? extends MinecraftServer> serverClass) {
+        try {
+            Field field = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe");
+            field.setAccessible(true);
+            Object unsafe = field.get(null);
+            return serverClass.cast(unsafe.getClass().getMethod("allocateInstance", Class.class).invoke(unsafe, serverClass));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /**
