@@ -763,10 +763,10 @@ start with a fresh world, the last two on a copy of the world data of a 1.2.0 se
 
 | Run | FTB Teams | Tests | Log |
 | --- | --- | --- | --- |
-| `gradlew.bat :Fabric:runBootTest --console=plain` | not installed | 192 | `run-boottest/logs/latest.log` |
-| `gradlew.bat :NeoForge:runTeamClaimsGameTest --console=plain` | not installed | 192 | `NeoForge/runs/teamClaimsGameTest/logs/latest.log` |
-| `gradlew.bat :Fabric:runBootTestFtb --console=plain` | installed | 226 | `run-boottest-ftb/logs/latest.log` |
-| `gradlew.bat :NeoForge:runTeamClaimsGameTestFtb --console=plain` | installed | 226 | `NeoForge/runs/teamClaimsGameTestFtb/logs/latest.log` |
+| `gradlew.bat :Fabric:runBootTest --console=plain` | not installed | 193 | `run-boottest/logs/latest.log` |
+| `gradlew.bat :NeoForge:runTeamClaimsGameTest --console=plain` | not installed | 193 | `NeoForge/runs/teamClaimsGameTest/logs/latest.log` |
+| `gradlew.bat :Fabric:runBootTestFtb --console=plain` | installed | 227 | `run-boottest-ftb/logs/latest.log` |
+| `gradlew.bat :NeoForge:runTeamClaimsGameTestFtb --console=plain` | installed | 227 | `NeoForge/runs/teamClaimsGameTestFtb/logs/latest.log` |
 | `gradlew.bat :Fabric:runSaveCompatTest --console=plain` | not installed | 4 | `run-savecompat/logs/latest.log` |
 | `gradlew.bat :NeoForge:runSaveCompatGameTest --console=plain` | not installed | 4 | `NeoForge/runs/saveCompatGameTest/logs/latest.log` |
 
@@ -822,6 +822,13 @@ The headless self-check of the harness (no window, 6 gametests) is `gradlew.bat 
 All of it exists only with `-PtwoPlayerTest`; without the property there is no source set, run or task, and the jars are unchanged.
 
 ## Changelog
+
+### 1.6.1
+
+* **Stopped server let go:** when a world or server stops, the mod no longer keeps that server in memory until the next
+  world starts (singleplayer: after leaving a world). This happens after saving, on Fabric and NeoForge. Claims,
+  protection, configs and the maps are unchanged; no network version change (7001).
+* A new gametest for this, run on both loaders.
 
 ### 1.6.0
 
