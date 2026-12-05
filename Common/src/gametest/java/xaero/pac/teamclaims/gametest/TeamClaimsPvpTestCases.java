@@ -64,11 +64,36 @@ public final class TeamClaimsPvpTestCases {
 
     // ==================== Setup ====================
 
+    /** Records what would be sent to the client; its connection has a channel, which NeoForge looks at to send payloads. */
+    static final class Recorder extends ServerGamePacketListenerImpl {
+        final List<net.minecraft.network.protocol.Packet<?>> sent = new ArrayList<>();
+
+        Recorder(MinecraftServer server, ServerPlayer player) {
+            super(server, channelConnection(), player, CommonListenerCookie.createInitial(player.getGameProfile(), false));
+        }
+
+        private static Connection channelConnection() {
+            Connection connection = new Connection(PacketFlow.SERVERBOUND);
+            new EmbeddedChannel(connection);
+            return connection;
+        }
+
+        @Override
+        public void send(net.minecraft.network.protocol.Packet<?> packet) {
+            sent.add(packet);
+        }
+
+        @Override
+        public void send(net.minecraft.network.protocol.Packet<?> packet, @javax.annotation.Nullable net.minecraft.network.PacketSendListener listener) {
+            sent.add(packet);
+        }
+    }
+
     /** A named mock player whose packets are recorded. */
     static final class TestPlayer {
         final ServerPlayer player;
         final ServerGamePacketListenerImpl originalListener;
-        final TeamClaimsTerritoryTestCases.RecordingListener recorder;
+        final Recorder recorder;
 
         TestPlayer(GameTestHelper helper, String name) {
             MinecraftServer server = helper.getLevel().getServer();
@@ -84,7 +109,7 @@ public final class TeamClaimsPvpTestCases {
             new EmbeddedChannel(connection);
             server.getPlayerList().placeNewPlayer(connection, player, cookie);
             originalListener = player.connection;
-            recorder = new TeamClaimsTerritoryTestCases.RecordingListener(server, player);//installs itself as player.connection
+            recorder = new Recorder(server, player);//installs itself as player.connection
         }
 
         UUID id() { return player.getUUID(); }
