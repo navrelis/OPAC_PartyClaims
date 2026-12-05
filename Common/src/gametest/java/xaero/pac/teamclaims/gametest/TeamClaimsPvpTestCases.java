@@ -202,7 +202,7 @@ public final class TeamClaimsPvpTestCases {
     }
 
     private static boolean blocked(ServerPlayer attacker, ServerPlayer victim) {
-        return PvpRules.onLivingHurt(melee(attacker), victim);
+        return OpenPartiesAndClaims.INSTANCE.getCommonEvents().onLivingHurt(melee(attacker), victim);
     }
 
     // ==================== Packet ====================
@@ -472,7 +472,8 @@ public final class TeamClaimsPvpTestCases {
             b.run("pvp on");
             helper.assertTrue(b.received("now_on"), "expected switching to the current state to be fine");
         }, () -> {
-            helper.assertTrue(s.pvp.getCooldownSecondsLeft(a.id()) == 0, "expected the cooldown to be over");
+            helper.assertTrue(s.pvp.getCooldownSecondsLeft(a.id()) == 0, "expected the cooldown to be over, got " + s.pvp.getCooldownSecondsLeft(a.id()) + " s with the option at "
+                    + TeamClaimsServerConfig.CONFIG.pvpToggleCombatCooldownSeconds.get());
             a.run("pvp off");
             helper.assertTrue(!s.pvp.isPvpEnabled(a.id()) && a.received("now_off"), "expected the switch to work after the cooldown");
         });
@@ -576,11 +577,56 @@ public final class TeamClaimsPvpTestCases {
             PvpSavedData stored = s.server.overworld().getDataStorage().get(
                     new SavedData.Factory<>(PvpSavedData::new, PvpSavedData::load, null), PvpManager.DATA_NAME);
             helper.assertTrue(stored != null && stored.isDirty() && Boolean.FALSE.equals(stored.getPvp(a.id())),
-                    "expected the switch in the world's data, waiting to be saved");
+                    "expected the switch in the world's data, waiting to be saved, got " + (stored == null ? "no data" : stored.isDirty() + "/" + stored.getPvp(a.id())));
             CompoundTag tag = stored.save(new CompoundTag(), s.server.registryAccess());
             PvpSavedData loaded = PvpSavedData.load(tag, s.server.registryAccess());
             helper.assertTrue(Boolean.FALSE.equals(loaded.getPvp(a.id())) && loaded.isReminderDismissed(a.id())
                     && loaded.getPvp(UUID.randomUUID()) == null, "expected the switch and the dismissal to survive save and load");
+        });
+    }
+
+    /**
+     * A duelist's death ends the duel in {@code ServerPlayer.die} itself, not only at the next tick, so an immediate
+     * respawn (gamerule {@code doImmediateRespawn}, a new player object before the tick) cannot miss it.
+     */
+    public static void duelEndsInDeathHook(GameTestHelper helper) {
+        Setup s = new Setup(helper, true, "PvpDhA", "PvpDhB");
+        s.now(() -> {
+            TestPlayer a = s.p(0), b = s.p(1);
+            startDuel(s, a, b);
+            b.player.die(b.player.damageSources().generic());
+            helper.assertTrue(s.pvp.getDuelOpponent(a.id()) == null && s.pvp.getDuelOpponent(b.id()) == null,
+                    "expected the death to end the duel right away");
+            helper.assertTrue(a.received("duel_end_death", b.name(), b.name()), "expected A to be told B died");
+        });
+    }
+
+    /** A hit that OPAC's claim protection cancels (players protected from players in the claim) starts no cooldown. */
+    public static void claimProtectedHitStartsNoCooldown(GameTestHelper helper) {
+        Setup s = new Setup(helper, false, "PvpClA", "PvpClB");
+        int x = 31000;
+        var defaultConfig = TeamClaimsLogicTestCases.configManager(s.server).getDefaultConfig();
+        var option = xaero.pac.common.server.player.config.api.v2.PlayerConfigOptions.CLAIM_EXCEPTION_PLAYERS_BY_PLAYERS;
+        Boolean oldException = defaultConfig.getFromEffectiveConfig(option);
+        s.now(() -> {
+            try {
+                TestPlayer a = s.p(0), b = s.p(1);
+                s.pvp.setPvp(a.id(), true);
+                s.pvp.setPvp(b.id(), true);
+                TeamClaimsLogicTestCases.claimsAPI(s.server).claim(TeamClaimsLogicTestCases.OVERWORLD, b.id(), 0, x, 0, false);
+                b.player.setPos(x * 16 + 8, 64, 8);
+                helper.assertTrue(defaultConfig.tryToSet(option, false) == xaero.pac.common.server.player.config.api.v2.IPlayerConfigAPI.SetResult.SUCCESS,
+                        "expected the default player config to take the option");
+                helper.assertTrue(blocked(a.player, b.player), "expected the claim to protect B from A");
+                helper.assertTrue(s.pvp.getCooldownSecondsLeft(a.id()) == 0 && s.pvp.getCooldownSecondsLeft(b.id()) == 0,
+                        "expected no combat cooldown from a cancelled hit");
+                b.player.setPos(0.5, 64, 0.5);
+                helper.assertTrue(!blocked(a.player, b.player) && s.pvp.getCooldownSecondsLeft(a.id()) > 0,
+                        "expected an unprotected hit to start the cooldown");
+            } finally {
+                defaultConfig.tryToSet(option, oldException);
+                TeamClaimsLogicTestCases.unclaimQuiet(s.server, x, 0);
+            }
         });
     }
 }

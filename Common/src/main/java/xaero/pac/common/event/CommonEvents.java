@@ -337,7 +337,10 @@ public abstract class CommonEvents {
 			return false;
 		if(isFire)
 			return serverData.getChunkProtection().onEntityFire(serverData, target);
-		return serverData.getChunkProtection().onEntityInteraction(serverData, source.getEntity(), source.getDirectEntity(), target, null, InteractionHand.MAIN_HAND, true, source.getDirectEntity() instanceof Player, true);
+		boolean protect = serverData.getChunkProtection().onEntityInteraction(serverData, source.getEntity(), source.getDirectEntity(), target, null, InteractionHand.MAIN_HAND, true, source.getDirectEntity() instanceof Player, true);
+		if(!protect)//[Team Claims] only damage that gets through all checks starts the PvP combat cooldown
+			xaero.pac.teamclaims.pvp.PvpRules.onDamageAllowed(source, target);
+		return protect;
 	}
 
 	protected boolean onEntityAttack(Player player, Entity target) {

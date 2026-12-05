@@ -91,4 +91,14 @@ public final class TeamClaimsPvpTestNeoForge {
     public static void persistenceAndReminder(GameTestHelper helper) {
         TeamClaimsPvpTestCases.persistenceAndReminder(helper);
     }
+
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void duelEndsInDeathHook(GameTestHelper helper) {
+        TeamClaimsPvpTestCases.duelEndsInDeathHook(helper);
+    }
+
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void claimProtectedHitStartsNoCooldown(GameTestHelper helper) {
+        TeamClaimsPvpTestCases.claimProtectedHitStartsNoCooldown(helper);
+    }
 }

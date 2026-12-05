@@ -65,18 +65,29 @@ public final class PvpRules {
         return attacker != null ? attacker : resolvePlayer(source.getDirectEntity());
     }
 
-    /**
-     * [Team Claims] hook of the damage checks of both loaders: whether the damage must be cancelled. Damage that is let
-     * through between two players puts both in combat ({@link PvpManager#recordCombat}).
-     */
+    /** [Team Claims] hook at the start of the damage checks of both loaders: whether the damage must be cancelled. */
     public static boolean onLivingHurt(DamageSource source, Entity target) {
         if (!(target instanceof ServerPlayer victim) || TeamClaimsCommon.getPvpManager() == null) return false;
         ServerPlayer attacker = attackerOf(source);
-        if (attacker == null || attacker.getUUID().equals(victim.getUUID())) return false;
-        if (isBlocked(attacker, victim)) return true;
+        return attacker != null && isBlocked(attacker, victim);
+    }
+
+    /**
+     * [Team Claims] hook at the end of the damage checks of both loaders, when nothing (neither PvP nor OPAC's claim
+     * protection) cancelled the damage: damage between two players puts both in combat ({@link PvpManager#recordCombat}).
+     */
+    public static void onDamageAllowed(DamageSource source, Entity target) {
         PvpManager manager = TeamClaimsCommon.getPvpManager();
-        if (manager != null) manager.recordCombat(attacker.getUUID(), victim.getUUID());
-        return false;
+        if (!(target instanceof ServerPlayer victim) || manager == null) return;
+        ServerPlayer attacker = attackerOf(source);
+        if (attacker != null && !attacker.getUUID().equals(victim.getUUID()))
+            manager.recordCombat(attacker.getUUID(), victim.getUUID());
+    }
+
+    /** [Team Claims] hook of {@code ServerPlayer.die} on both loaders: a duelist's death ends the duel at once. */
+    public static void onPlayerDeath(ServerPlayer player) {
+        PvpManager manager = TeamClaimsCommon.getPvpManager();
+        if (manager != null) manager.endDuel(player.getUUID(), PvpManager.EndReason.DEATH, player.getUUID());
     }
 
     /** [Team Claims] hook of the effect check of both loaders: whether a potion effect may be put on the target. */

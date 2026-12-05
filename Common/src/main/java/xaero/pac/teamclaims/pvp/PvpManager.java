@@ -108,6 +108,7 @@ public final class PvpManager {
 
     /** Whole seconds until the player may switch PvP again, 0 when they may now. */
     public int getCooldownSecondsLeft(UUID playerId) {
+        if (!lastCombatTick.containsKey(playerId)) return 0;
         long left = cooldownEndTick(playerId) - server.getTickCount();
         return left <= 0 ? 0 : (int) ((left + 19) / 20);
     }

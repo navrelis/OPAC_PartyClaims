@@ -85,4 +85,14 @@ public class TeamClaimsPvpTest implements FabricGameTest {
     public void persistenceAndReminder(GameTestHelper helper) {
         TeamClaimsPvpTestCases.persistenceAndReminder(helper);
     }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void duelEndsInDeathHook(GameTestHelper helper) {
+        TeamClaimsPvpTestCases.duelEndsInDeathHook(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void claimProtectedHitStartsNoCooldown(GameTestHelper helper) {
+        TeamClaimsPvpTestCases.claimProtectedHitStartsNoCooldown(helper);
+    }
 }
