@@ -191,7 +191,7 @@ public class TeamClaimsServerConfig {
         duelRequestTimeoutSeconds = builder
                 .comment("""
                         How long (in seconds) a duel challenge (/pvp duel <player>) waits to be accepted before it expires.""")
-                .defineInRange("duelRequestTimeoutSeconds", 60, 5, 3600);
+                .defineInRange("duelRequestTimeoutSeconds", 60, 1, 3600);
 
         builder.pop();
     }

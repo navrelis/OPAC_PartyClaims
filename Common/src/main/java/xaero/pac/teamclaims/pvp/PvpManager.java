@@ -46,7 +46,7 @@ public final class PvpManager {
     static final String KEY = "gui.xaero_pac_team_claims_pvp_";
 
     /** An open duel challenge of {@code challenger} to {@code target}. */
-    record Request(UUID challenger, String challengerName, UUID target, String targetName, long expiresTick) {}
+    public record Request(UUID challenger, String challengerName, UUID target, String targetName, long expiresTick) {}
 
     private final MinecraftServer server;
     private PvpSavedData data = new PvpSavedData();
@@ -97,7 +97,7 @@ public final class PvpManager {
 
     /** The challenger's open challenge, null when there is none. */
     @Nullable
-    Request getOutgoingRequest(UUID challenger) {
+    public Request getOutgoingRequest(UUID challenger) {
         return requests.get(challenger);
     }
 
@@ -141,11 +141,6 @@ public final class PvpManager {
                 sendState(id);
             }
         }
-    }
-
-    /** Sets the last combat tick of a player, e.g. to let the cooldown run out at once. */
-    public void setLastCombatTick(UUID playerId, long tick) {
-        lastCombatTick.put(playerId, tick);
     }
 
     /**
