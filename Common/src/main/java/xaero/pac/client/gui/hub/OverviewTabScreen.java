@@ -18,6 +18,7 @@
 
 package xaero.pac.client.gui.hub;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -32,6 +33,7 @@ import xaero.pac.client.claims.player.IClientPlayerClaimInfo;
 import xaero.pac.client.command.util.CommandUtil;
 import xaero.pac.client.gui.MainMenu;
 import xaero.pac.client.parties.party.IClientPartyStorage;
+import xaero.pac.client.teamclaims.pvp.ClientPvpState;
 import xaero.pac.client.world.capability.ClientWorldMainCapability;
 import xaero.pac.client.world.capability.api.ClientWorldCapabilityTypes;
 import xaero.pac.common.claims.api.SpecialClaimOwners;
@@ -79,6 +81,7 @@ public class OverviewTabScreen extends HubTabScreen {
 	private static final int TEXT_COLOR = HubBudgetLines.TEXT_COLOR;
 	private static final int HEADER_COLOR = 0xFFFFFFFF;
 	private static final int VALUE_COLOR = 0xFFAAAAAA;
+	private static final int DUEL_STATUS_COLOR = 0xFFFFCC55;
 
 	private boolean serverHasMod;
 	private boolean serverHasClaimsEnabled;
@@ -93,6 +96,7 @@ public class OverviewTabScreen extends HubTabScreen {
 	private Button forceloadButton;
 	private Button anchorButton;
 	private Button aboutPartyButton;
+	private Button pvpButton;
 	private final RefreshSchedule refreshSchedule = new RefreshSchedule(REFRESH_INTERVAL_TICKS, REFRESH_AFTER_ACTION_TICKS);
 
 	public OverviewTabScreen(Screen escape, Screen parent) {
@@ -128,6 +132,8 @@ public class OverviewTabScreen extends HubTabScreen {
 			y += BUTTON_HEIGHT + BUTTON_GAP;
 		}
 		aboutPartyButton = addRenderableWidget(Button.builder(ABOUT_PARTY, this::onAboutPartyButton).tooltip(Tooltip.create(ABOUT_PARTY_COMMAND)).bounds(rightColumn, y, columnWidth, BUTTON_HEIGHT).build());
+		y += BUTTON_HEIGHT + SECTION_GAP;
+		pvpButton = addRenderableWidget(Button.builder(Component.empty(), b -> PvpHubLogic.sendToggle(minecraft, !ClientPvpState.INSTANCE.isPvpEnabled())).bounds(rightColumn, y, columnWidth, BUTTON_HEIGHT).build());
 
 		int backWidth = Math.min(BACK_WIDTH, contentWidth());
 		addRenderableWidget(Button.builder(BACK, b -> goBack()).bounds(contentCenterX() - backWidth / 2, contentBottom() - BUTTON_HEIGHT, backWidth, BUTTON_HEIGHT).build());
@@ -239,6 +245,7 @@ public class OverviewTabScreen extends HubTabScreen {
 		claimAsButton.visible = claimButton.visible = forceloadButton.visible = serverHasClaimsEnabled;
 		if(anchorButton != null)
 			anchorButton.visible = serverHasClaimsEnabled;
+		updatePvpButton();
 		partyPageButton.active = serverHasMod && serverHasPartiesEnabled;
 		aboutPartyButton.active = serverHasMod && getPartyStorage().getParty() != null;
 
@@ -274,6 +281,30 @@ public class OverviewTabScreen extends HubTabScreen {
 		}
 	}
 
+	/**
+	 * The PvP switch: hidden until the server sent the PvP state, disabled while the server does not let players
+	 * switch or during the combat cooldown, whose seconds count down in the tooltip.
+	 */
+	private void updatePvpButton() {
+		ClientPvpState pvp = ClientPvpState.INSTANCE;
+		pvpButton.visible = serverHasMod && pvp.isKnown();
+		if(!pvpButton.visible)
+			return;
+		boolean on = pvp.isPvpEnabled();
+		pvpButton.setMessage(Component.translatable("gui.xaero_pac_hub_pvp_toggle",
+				Component.translatable(on ? "gui.xaero_pac_hub_pvp_on" : "gui.xaero_pac_hub_pvp_off").withStyle(on ? ChatFormatting.RED : ChatFormatting.GREEN)));
+		int cooldown = pvp.getCooldownSecondsLeft();
+		pvpButton.active = pvp.isToggleAllowed() && cooldown == 0;
+		Component tooltip;
+		if(!pvp.isToggleAllowed())
+			tooltip = Component.translatable("gui.xaero_pac_team_claims_pvp_toggle_not_allowed");
+		else if(cooldown > 0)
+			tooltip = Component.translatable("gui.xaero_pac_team_claims_pvp_cooldown", cooldown);
+		else
+			tooltip = Component.translatable(on ? "gui.xaero_pac_hub_pvp_toggle_on_tooltip" : "gui.xaero_pac_hub_pvp_toggle_off_tooltip");
+		pvpButton.setTooltip(Tooltip.create(tooltip));
+	}
+
 	// ---- screen ----
 
 	@Override
@@ -295,6 +326,16 @@ public class OverviewTabScreen extends HubTabScreen {
 		renderParty(guiGraphics, top);
 		renderClaims(guiGraphics, top + SECTION_BODY + 2 * LINE_STEP + 2 + BUTTON_HEIGHT + SECTION_GAP);
 		renderChunk(guiGraphics, top);
+		renderDuelStatus(guiGraphics);
+	}
+
+	private void renderDuelStatus(GuiGraphics guiGraphics) {
+		if(!pvpButton.visible)
+			return;
+		Component status = PvpHubLogic.getDuelStatus(ClientPvpState.INSTANCE);
+		int y = pvpButton.getY() + BUTTON_HEIGHT + 3;
+		if(status != null && y + font.lineHeight <= contentBottom() - BUTTON_HEIGHT - BUTTON_GAP)
+			drawChunkLine(guiGraphics, status, y, DUEL_STATUS_COLOR);
 	}
 
 	private void renderHeader(GuiGraphics guiGraphics, Component label, int left, int y) {

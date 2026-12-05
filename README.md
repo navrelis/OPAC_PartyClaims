@@ -8,6 +8,22 @@ Supported: Minecraft 1.21.1 on **Fabric** (Fabric Loader 0.14 or newer, Fabric A
 **NeoForge** (21.1.x). The mod id is still `openpartiesandclaims`, so it replaces the original mod; it cannot be
 installed next to it. Install it on the server and on every client. FTB Teams is optional (see "FTB Teams sync").
 
+## Updating from 1.6.x
+
+Version 1.7.0 adds a PvP switch per player and duels between members of the same party. It is still based on Open
+Parties and Claims 0.32.7. See "PvP switch and party duels".
+
+* **Behaviour change: members of the same party can no longer hurt each other** (melee, projectiles, harmful potions,
+  tamed pets), except in a duel. Set `partyMemberDamage = true` in `openpartiesandclaims-teamclaims-server.toml` to
+  allow it again (still only when both have PvP on). Allies are not affected.
+* **PvP is on for everybody by default** (`pvpDefaultEnabled = true`), so damage between players who are not in the same
+  party works as before until a player turns it off with `/pvp off` or the hub.
+* **New server options** `pvpDefaultEnabled`, `pvpToggleAllowed`, `pvpToggleCombatCooldownSeconds`, `partyMemberDamage`
+  and `duelRequestTimeoutSeconds`; they are added to the existing Team Claims server config at the next start.
+* **Update the server and every client together.** The network version (7001) is unchanged, but the server sends a new
+  packet (id 114) with the player's PvP state for the hub. Mixing 1.6.x and 1.7.0 was not tested.
+* The PvP switches are saved per world (saved data `opacteamclaims_pvp`). Going back to 1.6.x ignores them.
+
 ## Updating from 1.5.0
 
 Version 1.6.0 adds a colour picker for the claim colour and a claim opacity. It is still based on Open Parties and Claims
@@ -300,6 +316,33 @@ With anchors on, for team claims:
 
 The budgets, the limits and the rest of Team Claims are the same as with anchors off.
 
+## PvP switch and party duels
+
+Every player has a PvP switch (`/pvp on|off`, or the **PvP** button on the Overview page of the hub). Player A can hurt
+player B only when both have PvP on and, unless the server option `partyMemberDamage` is `true`, they are not in the same
+party. A running duel between the two overrides both rules for that pair. Allies are not affected by the party rule.
+
+* **What counts as player damage:** damage a player deals directly, or through a projectile they own (arrow, trident,
+  thrown potion, fireworks, ...), a lingering potion cloud or a tamed animal. Harmful potion effects are kept off a
+  protected player the same way; beneficial ones always apply. Damage to yourself, explosions (TNT, end crystals) and
+  lightning are never blocked. Only players are protected, never their pets.
+* **Default:** players who never used the switch have `pvpDefaultEnabled` (on by default). With `pvpToggleAllowed = false`
+  players cannot switch; everybody keeps `pvpDefaultEnabled` or what an admin set.
+* **Combat cooldown:** after dealing or taking damage from another player, you cannot switch your PvP for
+  `pvpToggleCombatCooldownSeconds` (10 by default; 0 = no wait). The hub button shows the seconds left.
+* **Join reminder:** while players may switch, every join shows a grey line with your PvP state and the clickable buttons
+  **[Turn PvP off]** (or **[Turn PvP on]**) and **[Dismiss]**. `/pvp dismiss` hides it for good.
+* **Duels:** `/pvp duel <player>` challenges an online member of your party (not while either of you is in a duel, one
+  open challenge at a time). The challenged player gets **[Accept]** and **[Decline]** in chat (or uses the Party page)
+  and has `duelRequestTimeoutSeconds` (60 by default) to answer; `/pvp duel cancel` withdraws it. While the duel runs,
+  the two can hurt each other whatever their switches and the party rule say. It ends when one of them dies, leaves the
+  server, is no longer in the same party as the other, runs `/pvp duel cancel`, or when the server stops.
+* **Admins** (permission level 2) set the switch of any player, also offline, with `/pvp set <player> on|off`; an online
+  player is told.
+
+The switches and the dismissed reminders are saved per world. All of `/pvp` and the PvP rules are inactive while
+`enabled` is `false` in the Team Claims server config.
+
 ## Hub (P)
 
 The hub is the one OPAC menu: a screen with a **sidebar** on the left (an icon and a label per page) and one page at a
@@ -330,6 +373,9 @@ in a team, the team claims and forceloads against the limits). *This chunk*: the
 is claimed, its owner and the claim name, and the buttons **Claim** (it unclaims when the chunk is already yours),
 **Forceload**, **Anchor** (only while the server has `anchorBasedClaiming` on) and **About** (the party information in
 chat). They send the same commands as the buttons of the old main menu.
+Below them, once the server sent your PvP state, the **PvP: On / Off** button sends `/pvp off` or `/pvp on`; it is
+disabled (the tooltip says why) while the server does not let players switch or during the combat cooldown, with the
+seconds left. Under it a line shows a running duel, your open challenge or the challenges you received.
 
 **Claims page.** A map of the chunks around you, for claiming without commands.
 
@@ -508,6 +554,11 @@ rank allows.
 * **Budget lines:** "Private claims / Forceloads" with your numbers, and for a team "Team claims / Forceloads" (the tooltip
   says what one more member adds to the limits). A team with fewer members than `teamClaimsMinMembers` gets a yellow
   hint instead, and a team over its limit a red line with the countdown to the removal.
+* **Duels:** each online member other than you has a **Duel** button (`/pvp duel <name>`, disabled while you are in a
+  duel or have challenged someone else). It turns into **Cancel request** for the member you challenged, **Accept** and
+  **Decline** for a member who challenged you, and **End duel** for your opponent (`/pvp duel cancel`, `/pvp duel
+  accept|decline <name>`). On a narrow page they get short labels; the tooltips say what they do. A line above the list
+  shows the duel state ("Dueling ...", "Challenged ...", "Duel request from ...").
 
 ## Commands
 
@@ -527,9 +578,16 @@ rank allows.
 | `/teamclaims bonus <team> <claims\|forceloads> <n>` | Permission level 2 or the node `xaero.pac_admin_menu` | Sets the bonus team claims or team forceloads of a team. The limit is the formula plus the bonus, also below `teamClaimsMinMembers`. Lowering it can put the team over its limit. See "Claim budgets". |
 | `/teamclaims ftbsync status` | Permission level 2 | Whether the FTB Teams sync runs (and if not, why), how many parties are linked to an FTB Teams party and what is waiting to be synced (up to 10 entries). See "FTB Teams sync" below. Also works from the console. |
 | `/teamclaims ftbsync resync` | Permission level 2 | Runs the full reconciliation with FTB Teams right away and reports how many changes it made, how many parties are linked and how many entries are waiting. |
+| `/pvp` | Everybody | Shows whether your PvP is on and, if you are in one, your duel. See "PvP switch and party duels". |
+| `/pvp on`, `/pvp off` | Everybody (only while `pvpToggleAllowed` is `true`) | Turns your PvP on or off. Refused during the combat cooldown (`pvpToggleCombatCooldownSeconds` after you dealt or took damage from another player). |
+| `/pvp dismiss` | Everybody | Stops the PvP reminder shown when you join. |
+| `/pvp set <player> on|off` | Permission level 2 | Sets the PvP switch of a player (also offline); an online player is told. |
+| `/pvp duel <player>` | Everybody in a party | Challenges an online member of your party to a duel; the challenge expires after `duelRequestTimeoutSeconds`. One open challenge at a time, not while either of you is in a duel. |
+| `/pvp duel accept|decline <player>` | The challenged player | Accepts (the duel starts) or declines the challenge of that player. |
+| `/pvp duel cancel` | Everybody | Withdraws your challenge, or ends your running duel. |
 
-`info` and `list` only read, they change nothing. All of `/teamclaims` is unavailable while `enabled` is `false` in the
-Team Claims server config.
+`info` and `list` only read, they change nothing. All of `/teamclaims` and `/pvp` is unavailable while `enabled` is `false`
+in the Team Claims server config.
 
 ## Team roles
 
@@ -662,6 +720,11 @@ Fabric and NeoForge; a copy in `<world>/serverconfig/` overrides it for that wor
 | `overLimitGraceHours` | `168` (0..8760) | How many real hours (also while the server is off) a team may stay above its team claim or team forceload limit before the newest team claims are unclaimed (or the newest team forceloads turned off). `0` removes the excess at the next check. A running countdown keeps its end time when this is changed; a new one uses the new value. See "Over the limit". |
 | `overLimitEnforcement` | `true` | Whether a team above its team claim or team forceload limit loses the excess when `overLimitGraceHours` are up. `false`: the team keeps everything, with no countdown and no warnings (chat, `/teamclaims info`, party screen); the limits still refuse new team claims and team forceloads. A running countdown is dropped at the next check; switching back to `true` starts a fresh one for a team that is still above its limit. Changes apply right away. See "Over the limit". |
 | `ftbTeamsSync` | `true` | Whether parties are kept in sync with FTB Teams when that mod is installed. Does nothing without FTB Teams. Read once at server start, so a change needs a restart. See "FTB Teams sync". |
+| `pvpDefaultEnabled` | `true` | Whether PvP is on for players who never switched it (and for everybody while `pvpToggleAllowed` is `false`, unless an admin set their switch with `/pvp set`). See "PvP switch and party duels". |
+| `pvpToggleAllowed` | `true` | Whether players may switch their own PvP with `/pvp on|off` (and the hub). When `false`, everybody keeps `pvpDefaultEnabled` or what an admin set, and the join reminder is not shown. |
+| `pvpToggleCombatCooldownSeconds` | `10` (0..3600) | How long after dealing or taking damage from another player a player cannot switch their PvP. `0` = no wait. |
+| `partyMemberDamage` | `false` | Whether members of the same party can hurt each other (still only when both have PvP on). When `false`, only in a duel. Allies are not affected. |
+| `duelRequestTimeoutSeconds` | `60` (1..3600) | How long a duel challenge waits to be accepted before it expires. |
 
 The private limits are not set here: they stay OPAC's own `maxPlayerClaims` and `maxPlayerClaimForceloads`.
 
@@ -763,10 +826,10 @@ start with a fresh world, the last two on a copy of the world data of a 1.2.0 se
 
 | Run | FTB Teams | Tests | Log |
 | --- | --- | --- | --- |
-| `gradlew.bat :Fabric:runBootTest --console=plain` | not installed | 193 | `run-boottest/logs/latest.log` |
-| `gradlew.bat :NeoForge:runTeamClaimsGameTest --console=plain` | not installed | 193 | `NeoForge/runs/teamClaimsGameTest/logs/latest.log` |
-| `gradlew.bat :Fabric:runBootTestFtb --console=plain` | installed | 227 | `run-boottest-ftb/logs/latest.log` |
-| `gradlew.bat :NeoForge:runTeamClaimsGameTestFtb --console=plain` | installed | 227 | `NeoForge/runs/teamClaimsGameTestFtb/logs/latest.log` |
+| `gradlew.bat :Fabric:runBootTest --console=plain` | not installed | 210 | `run-boottest/logs/latest.log` |
+| `gradlew.bat :NeoForge:runTeamClaimsGameTest --console=plain` | not installed | 210 | `NeoForge/runs/teamClaimsGameTest/logs/latest.log` |
+| `gradlew.bat :Fabric:runBootTestFtb --console=plain` | installed | 244 | `run-boottest-ftb/logs/latest.log` |
+| `gradlew.bat :NeoForge:runTeamClaimsGameTestFtb --console=plain` | installed | 244 | `NeoForge/runs/teamClaimsGameTestFtb/logs/latest.log` |
 | `gradlew.bat :Fabric:runSaveCompatTest --console=plain` | not installed | 4 | `run-savecompat/logs/latest.log` |
 | `gradlew.bat :NeoForge:runSaveCompatGameTest --console=plain` | not installed | 4 | `NeoForge/runs/saveCompatGameTest/logs/latest.log` |
 
@@ -822,6 +885,24 @@ The headless self-check of the harness (no window, 6 gametests) is `gradlew.bat 
 All of it exists only with `-PtwoPlayerTest`; without the property there is no source set, run or task, and the jars are unchanged.
 
 ## Changelog
+
+### 1.7.0
+
+* **PvP switch:** every player can turn their PvP on or off with `/pvp on|off` or the **PvP** button on the Overview page
+  of the hub. A player can only hurt another player (melee, projectiles, harmful potions, tamed pets) when both have PvP
+  on. A combat cooldown (10 s by default) stops switching right after a fight, a join reminder has clickable buttons
+  to switch or dismiss it, and admins set any player's switch with `/pvp set <player> on|off`.
+* **Party block (behaviour change):** members of the same party can no longer hurt each other; the server option
+  `partyMemberDamage` turns that back on. Allies are not affected.
+* **Party duels:** `/pvp duel <player>` challenges a member of your party; accepting starts a duel in which the two can
+  hurt each other whatever their switches say. It ends on death, logout, leaving the party, `/pvp duel cancel` or
+  server stop. The Party page has **Duel**, **Cancel request**, **Accept** / **Decline** and **End duel** buttons and a
+  duel status line.
+* **Server config:** new options `pvpDefaultEnabled`, `pvpToggleAllowed`, `pvpToggleCombatCooldownSeconds`,
+  `partyMemberDamage` and `duelRequestTimeoutSeconds`. See "Updating from 1.6.x".
+* **Network:** a new packet (id 114) sends the player's PvP state to the hub; the network version (7001) is unchanged.
+  Update the server and every client together.
+* New gametests for the PvP rules, duels and commands, run on both loaders.
 
 ### 1.6.1
 

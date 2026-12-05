@@ -19,6 +19,7 @@
 package xaero.pac.client.gui.party;
 
 import net.minecraft.network.chat.Component;
+import xaero.pac.client.gui.hub.PvpHubLogic;
 import xaero.pac.common.parties.party.member.PartyMemberRank;
 
 import javax.annotation.Nullable;
@@ -36,9 +37,10 @@ public sealed interface PartyRow {
 	 * @param nextRank  the rank that the rank button assigns, null if the local player cannot change this rank
 	 * @param canKick  true if the local player can remove this member
 	 * @param canTransfer  true if the local player can make this member the owner
+	 * @param duel  [Team Claims] the duel button(s) of the row
 	 */
 	record Member(UUID id, String name, PartyMemberRank rank, boolean owner, boolean self,
-				  @Nullable PartyMemberRank nextRank, boolean canKick, boolean canTransfer) implements PartyRow {
+				  @Nullable PartyMemberRank nextRank, boolean canKick, boolean canTransfer, PvpHubLogic.DuelAction duel) implements PartyRow {
 	}
 
 	/**

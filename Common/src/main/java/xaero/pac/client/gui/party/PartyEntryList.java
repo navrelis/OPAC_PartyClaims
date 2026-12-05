@@ -29,6 +29,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.network.chat.Component;
+import xaero.pac.client.gui.hub.PvpHubLogic;
 import xaero.pac.common.parties.party.member.PartyMemberRank;
 
 import java.util.ArrayList;
@@ -54,6 +55,17 @@ public class PartyEntryList extends ContainerObjectSelectionList<PartyEntryList.
 	private static final Component CANCEL_INVITE = Component.translatable("gui.xaero_pac_party_screen_cancel_invite");
 	private static final Component ACCEPT = Component.translatable("gui.xaero_pac_party_screen_accept");
 	private static final Component DECLINE = Component.translatable("gui.xaero_pac_party_screen_decline");
+	//[Team Claims] the duel buttons; the short labels when the full ones would leave too little room for the name
+	private static final int MIN_NAME_WIDTH = 48;
+	private static final Component DUEL = Component.translatable("gui.xaero_pac_party_screen_duel");
+	private static final Component DUEL_CANCEL = Component.translatable("gui.xaero_pac_party_screen_duel_cancel_request");
+	private static final Component DUEL_CANCEL_SHORT = Component.translatable("gui.xaero_pac_party_screen_duel_cancel_request_short");
+	private static final Component DUEL_ACCEPT = Component.translatable("gui.xaero_pac_party_screen_duel_accept");
+	private static final Component DUEL_ACCEPT_SHORT = Component.translatable("gui.xaero_pac_party_screen_duel_accept_short");
+	private static final Component DUEL_DECLINE = Component.translatable("gui.xaero_pac_party_screen_duel_decline");
+	private static final Component DUEL_DECLINE_SHORT = Component.translatable("gui.xaero_pac_party_screen_duel_decline_short");
+	private static final Component DUEL_END = Component.translatable("gui.xaero_pac_party_screen_duel_end");
+	private static final Component DUEL_END_SHORT = Component.translatable("gui.xaero_pac_party_screen_duel_end_short");
 
 	private final Actions actions;
 	private final Font font;
@@ -66,6 +78,8 @@ public class PartyEntryList extends ContainerObjectSelectionList<PartyEntryList.
 	private int declineWidth;
 	private boolean showKickSlot;
 	private boolean showMakeOwnerSlot;
+	private int duelSlotWidth;
+	private boolean shortDuelLabels;
 
 	public PartyEntryList(Minecraft minecraft, int width, int height, int y, int rowWidth, Actions actions) {
 		super(minecraft, width, height, y, ITEM_HEIGHT);
@@ -114,11 +128,41 @@ public class PartyEntryList extends ContainerObjectSelectionList<PartyEntryList.
 				showMakeOwnerSlot |= member.canTransfer();
 			}
 		}
+		shortDuelLabels = false;
+		duelSlotWidth = getDuelSlotWidth(rows);
+		if(duelSlotWidth > 0) {
+			int otherSlots = GAP + (showMakeOwnerSlot ? makeOwnerWidth + GAP : 0) + (showKickSlot ? kickWidth + GAP : 0) + rankWidth + GAP + 8;
+			if(rowWidth - otherSlots - duelSlotWidth < MIN_NAME_WIDTH) {
+				shortDuelLabels = true;
+				duelSlotWidth = getDuelSlotWidth(rows);
+			}
+		}
 		List<PartyEntry> entries = new ArrayList<>(rows.size());
 		for(PartyRow row : rows)
 			entries.add(createEntry(row));
 		replaceEntries(entries);
 		clampScrollAmount();
+	}
+
+	private int getDuelSlotWidth(List<PartyRow> rows) {
+		int slotWidth = 0;
+		for(PartyRow row : rows) {
+			if(row instanceof PartyRow.Member member) {
+				int rowSlotWidth = switch(member.duel()) {
+					case NONE -> 0;
+					case CHALLENGE, CHALLENGE_BLOCKED -> getButtonWidth(DUEL);
+					case CANCEL_REQUEST -> getButtonWidth(shortDuelLabels ? DUEL_CANCEL_SHORT : DUEL_CANCEL);
+					case END -> getButtonWidth(shortDuelLabels ? DUEL_END_SHORT : DUEL_END);
+					case ANSWER -> getButtonWidth(shortDuelLabels ? DUEL_ACCEPT_SHORT : DUEL_ACCEPT) + GAP + getButtonWidth(shortDuelLabels ? DUEL_DECLINE_SHORT : DUEL_DECLINE);
+				};
+				slotWidth = Math.max(slotWidth, rowSlotWidth);
+			}
+		}
+		return slotWidth;
+	}
+
+	private Button createDuelButton(Component label, Component tooltip, Button.OnPress onPress) {
+		return Button.builder(label, onPress).size(getButtonWidth(label), BUTTON_HEIGHT).tooltip(Tooltip.create(tooltip)).build();
 	}
 
 	private PartyEntry createEntry(PartyRow row) {
@@ -154,6 +198,11 @@ public class PartyEntryList extends ContainerObjectSelectionList<PartyEntryList.
 
 		void onMakeOwnerClicked(PartyRow.Member member);
 
+		/**
+		 * [Team Claims] A duel button of a member row; {@code accept} tells "Accept" from "Decline".
+		 */
+		void onDuelClicked(PartyRow.Member member, boolean accept);
+
 		void onCancelInviteClicked(PartyRow.SentInvite invite);
 
 		void onAcceptClicked(PartyRow.ReceivedInvite invite);
@@ -184,9 +233,31 @@ public class PartyEntryList extends ContainerObjectSelectionList<PartyEntryList.
 		private final Button rankButton;
 		private final Button kickButton;
 		private final Button makeOwnerButton;
+		private final Button duelButton;
+		private final Button duelDeclineButton;
 
 		private MemberEntry(PartyRow.Member member) {
 			this.member = member;
+			String name = member.name();
+			duelButton = switch(member.duel()) {//[Team Claims]
+				case NONE -> null;
+				case CHALLENGE, CHALLENGE_BLOCKED -> createDuelButton(DUEL, Component.translatable(member.duel() == PvpHubLogic.DuelAction.CHALLENGE
+						? "gui.xaero_pac_party_screen_duel_tooltip" : "gui.xaero_pac_party_screen_duel_blocked_tooltip", name), b -> actions.onDuelClicked(member, false));
+				case CANCEL_REQUEST -> createDuelButton(shortDuelLabels ? DUEL_CANCEL_SHORT : DUEL_CANCEL,
+						Component.translatable("gui.xaero_pac_party_screen_duel_cancel_request_tooltip", name), b -> actions.onDuelClicked(member, false));
+				case END -> createDuelButton(shortDuelLabels ? DUEL_END_SHORT : DUEL_END,
+						Component.translatable("gui.xaero_pac_party_screen_duel_end_tooltip", name), b -> actions.onDuelClicked(member, false));
+				case ANSWER -> createDuelButton(shortDuelLabels ? DUEL_ACCEPT_SHORT : DUEL_ACCEPT,
+						Component.translatable("gui.xaero_pac_party_screen_duel_accept_tooltip", name), b -> actions.onDuelClicked(member, true));
+			};
+			duelDeclineButton = member.duel() != PvpHubLogic.DuelAction.ANSWER ? null : createDuelButton(shortDuelLabels ? DUEL_DECLINE_SHORT : DUEL_DECLINE,
+					Component.translatable("gui.xaero_pac_party_screen_duel_decline_tooltip", name), b -> actions.onDuelClicked(member, false));
+			if(duelButton != null) {
+				duelButton.active = member.duel() != PvpHubLogic.DuelAction.CHALLENGE_BLOCKED;
+				widgets.add(duelButton);
+			}
+			if(duelDeclineButton != null)
+				widgets.add(duelDeclineButton);
 			Component rankName = getRankName(member.rank(), member.owner());
 			if(member.nextRank() != null) {
 				Component nextRankName = getRankName(member.nextRank(), false);
@@ -245,7 +316,21 @@ public class PartyEntryList extends ContainerObjectSelectionList<PartyEntryList.
 				Component rankName = getRankName(member.rank(), member.owner()).copy().withStyle(member.rank().getColor());
 				guiGraphics.drawString(font, rankName, rankLeft + (rankWidth - font.width(rankName)) / 2, top + (ITEM_HEIGHT - 4 - font.lineHeight) / 2 + 1, -1);
 			}
-			Component nameComponent = Component.literal(clipToWidth(member.name(), rankLeft - left - 8));
+			int nameRight = rankLeft;
+			if(duelSlotWidth > 0) {//[Team Claims] the duel slot left of the rank, its buttons aligned to the right
+				int duelRight = rankLeft - GAP;
+				if(duelDeclineButton != null) {
+					duelDeclineButton.setPosition(duelRight - duelDeclineButton.getWidth(), buttonY);
+					duelDeclineButton.render(guiGraphics, mouseX, mouseY, partialTick);
+					duelRight = duelDeclineButton.getX() - GAP;
+				}
+				if(duelButton != null) {
+					duelButton.setPosition(duelRight - duelButton.getWidth(), buttonY);
+					duelButton.render(guiGraphics, mouseX, mouseY, partialTick);
+				}
+				nameRight = rankLeft - GAP - duelSlotWidth;
+			}
+			Component nameComponent = Component.literal(clipToWidth(member.name(), nameRight - left - 8));
 			if(member.self())
 				nameComponent = nameComponent.copy().withStyle(ChatFormatting.BOLD);
 			int nameColor = member.owner() ? OWNER_NAME_COLOR : NAME_COLOR;
