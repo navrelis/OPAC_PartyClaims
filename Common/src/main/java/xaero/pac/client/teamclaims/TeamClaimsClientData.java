@@ -203,6 +203,7 @@ public final class TeamClaimsClientData {
 		adminMenuAllowed = false;
 		clearAdminData();
 		teamInfo = null;
+		xaero.pac.client.teamclaims.pvp.ClientPvpState.INSTANCE.reset();
 		revision++;
 		adminRevision++;
 	}

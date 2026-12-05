@@ -320,6 +320,8 @@ public abstract class CommonEvents {
 	}
 
 	public boolean onLivingHurt(DamageSource source, Entity target) {
+		if(xaero.pac.teamclaims.pvp.PvpRules.onLivingHurt(source, target))//[Team Claims] PvP switch and party duels
+			return true;
 		IServerData<IServerClaimsManager<IPlayerChunkClaim, IServerPlayerClaimInfo<IPlayerDimensionClaims<IPlayerClaimPosList>>, IServerDimensionClaimsManager<IServerRegionClaims>>, IServerParty<IPartyMember, IPartyPlayerInfo, IPartyAlly>>
 				serverData = ServerData.from(target.getServer());
 		if(serverData == null)

@@ -291,6 +291,13 @@ public class PacketRegister {
 				teamInfoCodec, teamInfoCodec,
 				null, new ClientboundTeamInfoPacket.ClientHandler()
 		);
+
+		// [Team Claims] the PvP state of the player (switch, duels)
+		ClientboundPvpStatePacket.Codec pvpStateCodec = new ClientboundPvpStatePacket.Codec();
+		packetHandler.register(114, ClientboundPvpStatePacket.class,
+				pvpStateCodec, pvpStateCodec,
+				null, new ClientboundPvpStatePacket.ClientHandler()
+		);
 	}
 
 }
