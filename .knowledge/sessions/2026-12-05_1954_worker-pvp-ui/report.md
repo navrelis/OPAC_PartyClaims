@@ -19,7 +19,9 @@ Keys: `gui.xaero_pac_hub_pvp_{toggle,on,off,toggle_on_tooltip,toggle_off_tooltip
 
 Evidence:
 - `gradlew.bat :Fabric:build :NeoForge:build` -> exit 0.
-TESTS
+- `:Fabric:runBootTest` -> All 210 required tests passed; `:NeoForge:runTeamClaimsGameTest` -> All 210 required tests passed (code commit 58e5f78d).
+- Lead refresh remark: no change needed, Overview `tick()` -> `updateWidgets()` -> `updatePvpButton()`; Party `tick()` -> `refreshRows()` (DuelAction in `PartyRow.Member`, compared by `equals`) and header lines per tick.
+- Background test task finished, none left running.
 
 Open points / not verified:
 - Not checked visually (no game run, no game lock taken). Layout by arithmetic: at 240 high the Overview PvP button sits at y 167-187 (with anchor button), back button at contentBottom-20; status line only drawn if it fits above the back button.
