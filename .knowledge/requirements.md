@@ -28,3 +28,10 @@ older: git history of this file.
   upstream delta minimal and marked `[Team Claims]`, existing world data and configs keep loading.
 - Owner said: "do whatever you think is good", no further questions needed.
 - Owner's own `unified-xaero-worldmap` 2.0.4 only mixes into World Map's MapProcessor/MapSaveLoad (no conflict).
+
+## 2026-12-05 v1.7.0 (user, via screenshot + answers)
+- Party duels: a member challenges another member of the same party (command + button on the Party page); the other accepts or declines; either can cancel; ends on death, logout, leaving the party. Party members cannot hurt each other unless a duel between them runs.
+- Universal PvP switch per player: off = takes no damage from and deals none to other players (melee, projectiles, potions, tamed pets). Default ON for new players. `/pvp on|off` + hub toggle. Switching blocked until 10 s after the player's last PvP hit. Accepted duel overrides it for that pair. Server config: default state, toggle allowed.
+- Chat reminder (user): tell players on join that they can turn PvP off, with a clickable dismiss so it stops showing.
+- Release 1.7.0, both loaders, CurseForge project 1704256 as Release; Fabric slug-check override approved by the user in chat for this upload (2026-12-05).
+- Install the Fabric jar into the NytheriaDevelopment instance, old OPAC jar out (to `F:\Coding\NytheriaDevelopment\mods_backup\`).

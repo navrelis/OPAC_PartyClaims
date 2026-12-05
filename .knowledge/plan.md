@@ -1,21 +1,11 @@
-# Plan — v1.5.0: one menu + Xaero's World Map integration
+# Plan — v1.7.0: PvP switch + party duels
 
-Status: open / in progress / in review / done. Size S/L, difficulty E/H. One Gradle invocation per checkout at a time.
-(v1.4.0 plan: git history of this file.) Working branch `claude/opac-1.5-unified-menu`.
+Status: open / in progress / in review / done. One Gradle invocation per checkout at a time.
+(v1.5.0 plan: git history of this file.) Working branch `feature/pvp` (from af5c93d9 = 1.6.1), lead checkout `F:/wt/opac-pvp`.
 
-| # | Task | Size/Diff | Model | Depends | Status | Definition of done |
-|---|------|-----------|-------|---------|--------|--------------------|
-| 0 | Push 1.4.0 state (tag `v1.4.0`), questions, plan | – | lead | – | done | tag + branch pushed |
-| 1 | Hub frame: sidebar navigation, pages Overview + Settings, all tabs laid out in the content area, OPAC key + `openMainMenu` API open the hub, old main-menu features moved in | L/H | Opus (hub-frame, 1a) + Sonnet (hub-finish, 1b) | 0 | done (147/147 per loader, harness compiles, merged c85a6513; looks unverified in client -> T6) | builds both loaders, all gametests green, old menu unreachable, harness compiles |
-| 2 | World Map (Fabric): right-click entries (claim as team / private one-shot, mode switch, open menu), map button with mode + budget, client config toml; World Map + extracted xaerolib on the dev client runs only | L/E | Sonnet (worldmap + worldmap-fix) | 0 | done (151/151 per loader on the combined branch, jars free of World Map, runClient OK; in-world behaviour unverified -> T6) | Fabric + NeoForge build; gametests green both loaders; dev client starts with World Map |
-| 3 | Detailed settings screen (PlayerConfigScreen) grouped by category, collapsible, search box, reset to default; public API unchanged | L/E | Sonnet (settings-view) | 0 | done (143/143 per loader, linkcheck 0 missing, merged b9b4a033; looks unverified in client -> T6 screenshots) | builds; gametests green; linkcheck vs World Map clean |
-| 4 | Claims map: terrain from loaded chunks, overlay + borders, 3-step zoom, ally category (name-based: client has no ally member list) | L/E | Sonnet (claims-map) | 1a | done (merged fa52b270; its 5 map tests are not registered in Fabric's gametest fabric.mod.json -> fixed in T5; looks untuned -> T6) | builds; tests green |
-| 5 | Settings page: client options section (World Map button on/off + position, map default zoom), convert radius cycles up to 16 (server enforces convertMaxRadius, no protocol change); register TeamClaimsMapTest in Fabric gametests; server defaults unchanged (decisions) | S/E | Sonnet (reuse worldmap-fix) | 1, 2, 3 | done (156/156 per loader, merged) | builds; tests green |
-| 6 | Two-player test: new pages + World Map entries + map button, screenshots | L/H | Opus (twoplayer-15 investigation; twoplayer-2, local_0f8c3742, implementation) | 1–5 | done (merged; runner green twice 79/79, self-check 6/6; lead checked screenshots: found polish bugs -> 9) | runner green twice, screenshots checked by lead |
-| 9 | Polish from the T6 screenshots: (a) text-field option labels overlap their edit box in the config screen, (b) reset glyph "↺" renders tiny, (c) World Map mode-switch entry label truncated, (d) World Map mode switch + Open claims menu missing on claimed selections (only added next to "Claim Selected") | S/E | Sonnet (polish-15, local_5336c5b5) | 6 | done (merged; build + 156/156 both loaders; lead reruns two-player test) | fixed, builds, gametests green, two-player runner green (lead runs it), README matches |
-| 6b | Config reset button follows the value without relayout (PlayerConfigScreen, configview) | S/E | Sonnet (reset-15, local_fb052f19) | 3 | done (merged; button always created, render() sets visible/active from the supplier; build green, worker 156/156; in-game check -> T6) | button shows right after change, hides after reset; builds; gametests green both loaders |
-| 7 | Docs: version 1.5.0, README, changelog, CURSEFORGE.md, de lang complete | S/E | Sonnet (docs-15, local_3cbb40de) | 1–5 | done (merged; build green, worker ran all 6 gametest runs 156/156/190/190/4/4; README two-player paragraph + runner title "1.4.0" left to T6) | docs match behaviour |
-| 8 | Acceptance + release (instance, CurseForge, push, report) | – | lead | 1–7, 9 | done (all gametests green both loaders, linkcheck OK, two-player 79/79, Nytheria jar, CurseForge NeoForge 9566847 + Fabric 9566889) | report.md in session folder |
-
-Parallel now: 6, 6b, 7 (disjoint files). Usage tally (long = 2, short = 1): Opus T1a (2), T6 investigation (2),
-T6 implementation (2) = 6; Sonnet T2 (2), T3 (2), T1b (2), T2 fix (1), T4 (2), T5 (1), T7 (1), T6b (1), T9 (1) = 13. Opus ≈ 32 %.
+| # | Task | Definition of done | Depends | Model | Size | Files | Wave | Status |
+|---|------|--------------------|---------|-------|------|-------|------|--------|
+| 1 | Server core: per-player PvP switch (persisted, cooldown, config), party-member damage block, duels (challenge/accept/decline/cancel, end rules), damage hook both loaders, `/pvp` commands, join reminder with [Turn off] / [Dismiss], state packet to client, lang en+de, gametests | builds both loaders; all gametest runs green + new PvP tests; spec edge cases covered | – | Sonnet | long | `Common/**/teamclaims/pvp/**`, loader damage hooks, config, lang, gametests | 1 | in progress |
+| 2 | Client UI: PvP toggle in hub (Overview/Settings), duel buttons per member on the Party/Team page, incoming/outgoing/active duel display; actions via `/pvp` commands | builds; gametests green; no raw lang keys; layout fits 320x240 | 1 | Sonnet | long | `Common/**/client/gui/hub/**`, lang | 2 | open |
+| 3 | Release 1.7.0: version, README, changelog, CURSEFORGE.md, jars to ExportedJars/v1.7.0 | docs match behaviour; clean build; jars | 1, 2 | Sonnet | short | docs, gradle.properties | 3 | open |
+| 4 | Acceptance: all test runs, Nytheria instance (old jar to backup), CurseForge Release both loaders, merge + push, report | report.md | 3 | lead | – | – | 4 | open |

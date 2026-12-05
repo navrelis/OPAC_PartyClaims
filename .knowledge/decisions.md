@@ -62,3 +62,5 @@
 - 2026-11-11 v1.5: T6 (two-player test with World Map scripting) to Opus: driving World Map's internal screen/menus from a scripted client is new ground, and a false green would hide the main feature.
 - 2026-11-12 v1.5: the T6 screenshots showed four UI faults (text labels over edit boxes, tiny reset glyph, cut World Map switch label, switch/menu entries missing on claimed selections); fixed as task 9 before release instead of shipping with known looks issues (owner: "fixes first").
 - 2026-11-12 v1.5: CurseForge Fabric plan marked Resolved by hand again (cfwidget slug 404 for forge-config-api-port/ftb-teams-fabric, confirmed by project id); approved by the owner in chat for this upload only.
+- 2026-12-05 v1.7: work on new branch feature/pvp from af5c93d9 (1.6.1, newest; fabric-port checkout is stale at 1.2.0).
+- 2026-12-05 Party members can't hurt each other except in an accepted duel (user picked duel option; this block is new behaviour, server config to turn it off).
