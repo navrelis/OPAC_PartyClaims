@@ -112,3 +112,4 @@
 - 2026-12-05 | T1 review #2 | lead | fixes read (ServerPlayer.die mixin ends duel; combat recorded only after claim protection passes). Runs pending at worker. | T2 hub UI | Sonnet (pvp-ui, local_b76f58cc) | delegated, cut from T1 829c19f1 (client API stable).
 - 2026-12-05 | T1 merged | lead | 68f3ed10 merged (eb18c56c); worker runs: build OK, 210/210, FTB 244/244, savecompat 4/4 on both loaders.
 - 2026-12-05 | T2 review #1 | lead | correction: Overview toggle + party duel rows must refresh on new PvP state (updatePvpButton only in init). T3 docs queued to pvp-ui (new session start refused from a note; pvp-core at 264k).
+- 2026-12-05 | T2 accepted | lead | refresh already per tick (verified OverviewTabScreen.tick -> updateWidgets -> updatePvpButton); worker 210/210 both loaders. T3 docs running on the same branch.
