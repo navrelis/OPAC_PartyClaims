@@ -108,3 +108,4 @@
 - 2026-10-18 release: CurseForge Release, NeoForge 9233929, Fabric 9233932 (slug override approved by the owner in chat); report.md written; graph rebuilt code-only in this worktree (untracked).
 - 2026-11-11 23:45 lead handoff: .knowledge/sessions/2026-11-11_2340_lead-9238a1f9/handoff.md
 - 2026-12-05 | T1 server core | Sonnet (pvp-core, local_a43a7374) | delegated (worktree from feature/pvp 255cd1bd).
+- 2026-12-05 | T1 review #1 | lead | read PvpRules, PvpManager, PvpCommands, hooks. Correction: duel end on death via death hook (tick misses doImmediateRespawn); record combat only when OPAC's whole damage check lets it through (claim protection / invulnerability path).
