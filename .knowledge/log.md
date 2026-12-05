@@ -108,3 +108,7 @@
 - 2026-10-18 release: CurseForge Release, NeoForge 9233929, Fabric 9233932 (slug override approved by the owner in chat); report.md written; graph rebuilt code-only in this worktree (untracked).
 - 2026-11-11 23:45 lead handoff: .knowledge/sessions/2026-11-11_2340_lead-9238a1f9/handoff.md
 - 2026-12-05 | T1 server core | Sonnet (pvp-core, local_a43a7374) | delegated (worktree from feature/pvp 255cd1bd).
+- 2026-12-05 | T1 review #1 | lead | read PvpRules, PvpManager, PvpCommands, hooks. Correction: duel end on death via death hook (tick misses doImmediateRespawn); record combat only when OPAC's whole damage check lets it through (claim protection / invulnerability path).
+- 2026-12-05 | T1 review #2 | lead | fixes read (ServerPlayer.die mixin ends duel; combat recorded only after claim protection passes). Runs pending at worker. | T2 hub UI | Sonnet (pvp-ui, local_b76f58cc) | delegated, cut from T1 829c19f1 (client API stable).
+- 2026-12-05 | T1 merged | lead | 68f3ed10 merged (eb18c56c); worker runs: build OK, 210/210, FTB 244/244, savecompat 4/4 on both loaders.
+- 2026-12-05 | T2 review #1 | lead | correction: Overview toggle + party duel rows must refresh on new PvP state (updatePvpButton only in init). T3 docs queued to pvp-ui (new session start refused from a note; pvp-core at 264k).
