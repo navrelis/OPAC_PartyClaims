@@ -24,6 +24,7 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import xaero.pac.OpenPartiesAndClaims;
+import xaero.pac.common.claims.util.ClaimColors;
 import xaero.pac.common.server.lazypacket.LazyPacket;
 
 import java.util.ArrayList;
@@ -53,19 +54,38 @@ public class ClientboundSubClaimPropertiesPacket extends LazyPacket<ClientboundS
 	protected void writeOnPrepare(FriendlyByteBuf dest) {
 		CompoundTag nbt = new CompoundTag();
 		ListTag propertiesListTag = new ListTag();
-		for (int i = 0; i < this.properties.size(); i++) {
-			SubClaimProperties propertiesEntry = this.properties.get(i);
-			CompoundTag propertiesEntryNbt = new CompoundTag();
-			propertiesEntryNbt.putUUID("p", propertiesEntry.playerId);
-			propertiesEntryNbt.putInt("i", propertiesEntry.subConfigIndex);
-			if(propertiesEntry.claimsName != null)
-				propertiesEntryNbt.putString("n", propertiesEntry.claimsName);
-			if(propertiesEntry.claimsColor != null)
-				propertiesEntryNbt.putInt("c", propertiesEntry.claimsColor);
-			propertiesListTag.add(propertiesEntryNbt);
-		}
+		for (int i = 0; i < this.properties.size(); i++)
+			propertiesListTag.add(writeEntry(this.properties.get(i)));
 		nbt.put("l", propertiesListTag);
 		dest.writeNbt(nbt);
+	}
+
+	public static CompoundTag writeEntry(SubClaimProperties propertiesEntry) {
+		CompoundTag propertiesEntryNbt = new CompoundTag();
+		propertiesEntryNbt.putUUID("p", propertiesEntry.playerId);
+		propertiesEntryNbt.putInt("i", propertiesEntry.subConfigIndex);
+		if(propertiesEntry.claimsName != null)
+			propertiesEntryNbt.putString("n", propertiesEntry.claimsName);
+		if(propertiesEntry.claimsColor != null)
+			propertiesEntryNbt.putInt("c", propertiesEntry.claimsColor);
+		//[Team Claims] 1.6.0: the claims opacity in its own key, which clients up to 1.5.0 don't read
+		if(propertiesEntry.claimsOpacity != null)
+			propertiesEntryNbt.putInt("o", propertiesEntry.claimsOpacity);
+		return propertiesEntryNbt;
+	}
+
+	/** Reads one entry; returns null when the claims name is invalid. A missing "o" (older server) is a null opacity. */
+	public static SubClaimProperties readEntry(CompoundTag propertiesEntryNbt) {
+		String claimsName = propertiesEntryNbt.getString("n");
+		if(claimsName.length() > 128)
+			return null;
+		UUID playerId = propertiesEntryNbt.getUUID("p");
+		int subConfigIndex = propertiesEntryNbt.getInt("i");
+		Integer claimsColor = propertiesEntryNbt.contains("c", Tag.TAG_INT) ?
+				propertiesEntryNbt.getInt("c") : null;
+		Integer claimsOpacity = propertiesEntryNbt.contains("o", Tag.TAG_INT) ?
+				(Integer) ClaimColors.effectiveOpacity(propertiesEntryNbt.getInt("o")) : null;
+		return new SubClaimProperties(playerId, subConfigIndex, claimsName, claimsColor, claimsOpacity);
 	}
 	
 	public static class Decoder implements Function<FriendlyByteBuf, ClientboundSubClaimPropertiesPacket> {
@@ -85,17 +105,12 @@ public class ClientboundSubClaimPropertiesPacket extends LazyPacket<ClientboundS
 				}
 				List<SubClaimProperties> propertiesList = new ArrayList<>(propertiesListTag.size());
 				for (int i = 0; i < propertiesListTag.size(); i++) {
-					CompoundTag propertiesEntryNbt = propertiesListTag.getCompound(i);
-					String claimsName = propertiesEntryNbt.getString("n");
-					if(claimsName.length() > 128) {
+					SubClaimProperties entry = readEntry(propertiesListTag.getCompound(i));
+					if(entry == null) {
 						OpenPartiesAndClaims.LOGGER.info("Received sub-claim properties list with invalid claims name!");
 						return null;
 					}
-					UUID playerId = propertiesEntryNbt.getUUID("p");
-					int subConfigIndex = propertiesEntryNbt.getInt("i");
-					Integer claimsColor = propertiesEntryNbt.contains("c", Tag.TAG_INT) ?
-							propertiesEntryNbt.getInt("c") : null;
-					propertiesList.add(new SubClaimProperties(playerId, subConfigIndex, claimsName, claimsColor));
+					propertiesList.add(entry);
 				}
 				return new ClientboundSubClaimPropertiesPacket(propertiesList);
 			} catch(Throwable t) {
@@ -112,7 +127,7 @@ public class ClientboundSubClaimPropertiesPacket extends LazyPacket<ClientboundS
 		public void handle(ClientboundSubClaimPropertiesPacket t) {
 			for (SubClaimProperties propertiesEntry : t.properties) {
 				OpenPartiesAndClaims.INSTANCE.getClientDataInternal().getClientClaimsSyncHandler().
-					onSubClaimInfo(propertiesEntry.playerId, propertiesEntry.subConfigIndex, propertiesEntry.claimsName, propertiesEntry.claimsColor);
+					onSubClaimInfo(propertiesEntry.playerId, propertiesEntry.subConfigIndex, propertiesEntry.claimsName, propertiesEntry.claimsColor, propertiesEntry.claimsOpacity);
 			}
 		}
 		
@@ -124,18 +139,28 @@ public class ClientboundSubClaimPropertiesPacket extends LazyPacket<ClientboundS
 		private final int subConfigIndex;
 		private final String claimsName;
 		private final Integer claimsColor;
-		
-		public SubClaimProperties(UUID playerId, int subConfigIndex, String claimsName, Integer claimsColor) {
+		private final Integer claimsOpacity;
+
+		public SubClaimProperties(UUID playerId, int subConfigIndex, String claimsName, Integer claimsColor, Integer claimsOpacity) {
 			super();
 			this.playerId = playerId;
 			this.subConfigIndex = subConfigIndex;
 			this.claimsName = claimsName;
 			this.claimsColor = claimsColor;
+			this.claimsOpacity = claimsOpacity;
 		}
-		
+
+		public Integer getClaimsColor() {
+			return claimsColor;
+		}
+
+		public Integer getClaimsOpacity() {
+			return claimsOpacity;
+		}
+
 		@Override
 		public String toString() {
-			return String.format("[%s, %d, %s, %d]", playerId, subConfigIndex, claimsName, claimsColor);
+			return String.format("[%s, %d, %s, %d, %d]", playerId, subConfigIndex, claimsName, claimsColor, claimsOpacity);
 		}
 		
 	}

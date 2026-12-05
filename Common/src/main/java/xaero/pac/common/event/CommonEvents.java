@@ -104,7 +104,9 @@ public abstract class CommonEvents {
 	}
 
 	public void onServerAboutToStart(MinecraftServer server) throws Throwable {
-		lastServerStarted = server;
+		synchronized(CommonEvents.class) {//[Team Claims] see onServerStopped
+			lastServerStarted = server;
+		}
 		OpenPartiesAndClaims.LOGGER.info("Initializing Open Parties and Claims for the server...");
 		((IOpenPACMinecraftServer) lastServerStarted).setXaero_OPAC_ServerData(new ServerDataInitializer().init(modMain, lastServerStarted));
 
@@ -209,6 +211,18 @@ public abstract class CommonEvents {
 		ServerCore.reset();
 	}
 
+	/**
+	 * [Team Claims] Lets go of a server that has stopped, so it isn't kept in memory until the next world starts.
+	 * Called after everything is saved. Only clears the field when it still holds this server: a server that
+	 * started later is never cleared.
+	 */
+	public void onServerStopped(MinecraftServer server) {
+		synchronized(CommonEvents.class) {
+			if(lastServerStarted == server)
+				lastServerStarted = null;
+		}
+	}
+
 	public void onRegisterCommands(CommandDispatcher<CommandSourceStack> dispatcher, Commands.CommandSelection environment) {
 		new PartyCommandRegister().register(dispatcher, environment);
 		new ClaimsCommandRegister().register(dispatcher, environment);
@@ -306,6 +320,8 @@ public abstract class CommonEvents {
 	}
 
 	public boolean onLivingHurt(DamageSource source, Entity target) {
+		if(xaero.pac.teamclaims.pvp.PvpRules.onLivingHurt(source, target))//[Team Claims] PvP switch and party duels
+			return true;
 		IServerData<IServerClaimsManager<IPlayerChunkClaim, IServerPlayerClaimInfo<IPlayerDimensionClaims<IPlayerClaimPosList>>, IServerDimensionClaimsManager<IServerRegionClaims>>, IServerParty<IPartyMember, IPartyPlayerInfo, IPartyAlly>>
 				serverData = ServerData.from(target.getServer());
 		if(serverData == null)
@@ -321,7 +337,10 @@ public abstract class CommonEvents {
 			return false;
 		if(isFire)
 			return serverData.getChunkProtection().onEntityFire(serverData, target);
-		return serverData.getChunkProtection().onEntityInteraction(serverData, source.getEntity(), source.getDirectEntity(), target, null, InteractionHand.MAIN_HAND, true, source.getDirectEntity() instanceof Player, true);
+		boolean protect = serverData.getChunkProtection().onEntityInteraction(serverData, source.getEntity(), source.getDirectEntity(), target, null, InteractionHand.MAIN_HAND, true, source.getDirectEntity() instanceof Player, true);
+		if(!protect)//[Team Claims] only damage that gets through all checks starts the PvP combat cooldown
+			xaero.pac.teamclaims.pvp.PvpRules.onDamageAllowed(source, target);
+		return protect;
 	}
 
 	protected boolean onEntityAttack(Player player, Entity target) {

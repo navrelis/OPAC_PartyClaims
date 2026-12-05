@@ -94,15 +94,18 @@ public final class ClientPlayerClaimInfoManager extends PlayerClaimInfoManager<C
 	}
 
 	@Override
-	protected ClientPlayerClaimInfo create(String username, UUID playerId,
-			Map<ResourceLocation, PlayerDimensionClaims> claims) {
+	protected ClientPlayerClaimInfo create(
+			String username,
+			UUID playerId,
+			Map<ResourceLocation, PlayerDimensionClaims> claims
+	) {
 		return new ClientPlayerClaimInfo(username, playerId, claims, this, new Int2ObjectOpenHashMap<>());
 	}
 
 	@Override
 	protected void onAdd(ClientPlayerClaimInfo playerInfo) {
 		super.onAdd(playerInfo);
-		updateSubClaimInfo(playerInfo.getPlayerId(), -1, "", 0);//ensuring something is always there for the main sub
+		updateSubClaimInfo(playerInfo.getPlayerId(), -1, "", 0, null);//ensuring something is always there for the main sub
 	}
 
 	public void updatePlayerInfo(UUID playerId, String username, Component partyName, boolean partyOwned) {
@@ -112,7 +115,7 @@ public final class ClientPlayerClaimInfoManager extends PlayerClaimInfoManager<C
 		playerInfo.setPartyOwned(partyOwned);
 	}
 
-	public void updateSubClaimInfo(UUID playerId, int subConfigIndex, String claimsName, Integer claimsColor) {
+	public void updateSubClaimInfo(UUID playerId, int subConfigIndex, String claimsName, Integer claimsColor, Integer claimsOpacity) {
 		IPlayerConfigClientStorage<?> globalConfig = clientData.getPlayerConfigStorageManager().getGlobalConfigForClaimOwner(playerId);
 		boolean isSub = subConfigIndex != -1;
 		boolean hasDimensionSubConfigs = globalConfig != null && globalConfig.getType().hasDimensionSubConfigs();
@@ -126,7 +129,12 @@ public final class ClientPlayerClaimInfoManager extends PlayerClaimInfoManager<C
 		playerInfo.setClaimsName(subConfigIndex, claimsName);
 		Integer oldColor = playerInfo.getClaimsColor(subConfigIndex);
 		playerInfo.setClaimsColor(subConfigIndex, claimsColor);
-		if(!hasDimensionSubConfigs && !Objects.equals(oldColor, claimsColor)) {
+		//[Team Claims] an opacity change redraws the claims just like a color change
+		Integer oldOpacity = playerInfo.getClaimsOpacity(subConfigIndex);
+		playerInfo.setClaimsOpacity(subConfigIndex, claimsOpacity);
+		boolean colorChanged = !Objects.equals(oldColor, claimsColor);
+		boolean opacityChanged = !Objects.equals(oldOpacity, claimsOpacity);
+		if(!hasDimensionSubConfigs && (colorChanged || opacityChanged)) {
 			//for cases of hasDimensionSubConfigs the tracker will be notified on config change
 			boolean notManyClaims = playerInfo.getClaimCount() < 1024;
 			ClaimsManagerTracker tracker = claimsManager.getTracker();
@@ -137,7 +145,10 @@ public final class ClientPlayerClaimInfoManager extends PlayerClaimInfoManager<C
 					dim.getTypedStream().forEach(posList -> {
 						PlayerChunkClaim state = posList.getClaimState();
 						int claimSubConfigIndex = state.getSubConfigIndex();
-						if(claimSubConfigIndex != subConfigIndex && (isSub || playerInfo.getClaimsColor(claimSubConfigIndex) != null))
+						//a sub-claim is only affected by a main change of a property it doesn't set itself
+						boolean overridesChanged = (!colorChanged || playerInfo.getClaimsColor(claimSubConfigIndex) != null)
+								&& (!opacityChanged || playerInfo.getClaimsOpacity(claimSubConfigIndex) != null);
+						if(claimSubConfigIndex != subConfigIndex && (isSub || overridesChanged))
 							return;
 						posList.getStream().forEach(pos -> claimConsumer.accept(state, pos));
 					});

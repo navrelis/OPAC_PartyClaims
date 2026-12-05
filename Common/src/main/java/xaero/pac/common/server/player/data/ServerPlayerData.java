@@ -41,10 +41,7 @@ import xaero.pac.common.server.claims.IServerRegionClaims;
 import xaero.pac.common.server.claims.player.IServerPlayerClaimInfo;
 import xaero.pac.common.server.claims.player.impersonation.ServerPlayerClaimImpersonationInfo;
 import xaero.pac.common.server.claims.player.request.PlayerClaimActionRequestHandler;
-import xaero.pac.common.server.claims.sync.player.ClaimsManagerPlayerClaimOwnerPropertiesSync;
-import xaero.pac.common.server.claims.sync.player.ClaimsManagerPlayerRegionSync;
-import xaero.pac.common.server.claims.sync.player.ClaimsManagerPlayerStateSync;
-import xaero.pac.common.server.claims.sync.player.ClaimsManagerPlayerSubClaimPropertiesSync;
+import xaero.pac.common.server.claims.sync.player.*;
 import xaero.pac.common.server.parties.party.IServerParty;
 import xaero.pac.common.server.parties.party.sync.player.PlayerFullPartySync;
 import xaero.pac.common.server.player.config.api.PlayerConfigType;
@@ -72,6 +69,7 @@ public class ServerPlayerData extends ServerPlayerDataAPI {
 	private ClaimingMode claimingMode = null;
 	private IPlayerChunkClaim lastClaimCheck;
 	private ResourceKey<Level> lastClaimCheckDim;
+	private boolean lastClaimCheckAnchor;
 	private Map<IClaimingModeAPI, ClaimingModeLimits> lastLimitsSync;
 	private long lastClaimLimitsCheckTime;
 	private boolean shouldResyncPlayerConfigs;
@@ -79,6 +77,7 @@ public class ServerPlayerData extends ServerPlayerDataAPI {
 	private PlayerFullPartySync playerFullPartySync;
 	private ClaimsManagerPlayerClaimOwnerPropertiesSync claimsManagerPlayerClaimOwnerPropertiesSync;
 	private ClaimsManagerPlayerSubClaimPropertiesSync claimsManagerPlayerSubClaimPropertiesSync;
+	private ClaimsManagerPlayerAnchorsSync claimsManagerPlayerAnchorsSync;
 	private ClaimsManagerPlayerStateSync claimsManagerPlayerStateSync;
 	private ClaimsManagerPlayerRegionSync claimsManagerPlayerRegionSync;
 	private PlayerClaimActionRequestHandler claimActionRequestHandler;
@@ -107,6 +106,9 @@ public class ServerPlayerData extends ServerPlayerDataAPI {
 	private UUID claimTransferRequestTargetPlayerId;
 	private long claimTransferRequestTime;
 	private long lastPartyInvitesRequestTick = -1000;
+	// [Team Claims] the admin menu flag last sent to the client (null = none yet) and the last config snapshot request
+	private Boolean syncedAdminMenu;
+	private long lastAdminConfigsRequestTick = -1000;
 
 	public ServerPlayerData(
 			IServerData<IServerClaimsManager<IPlayerChunkClaim, IServerPlayerClaimInfo<IPlayerDimensionClaims<IPlayerClaimPosList>>, IServerDimensionClaimsManager<IServerRegionClaims>>, IServerParty<IPartyMember, IPartyPlayerInfo, IPartyAlly>>
@@ -137,6 +139,7 @@ public class ServerPlayerData extends ServerPlayerDataAPI {
 	public void setClaimSyncTasks(
 			ClaimsManagerPlayerClaimOwnerPropertiesSync claimsManagerPlayerClaimOwnerPropertiesSync,
 			ClaimsManagerPlayerSubClaimPropertiesSync claimsManagerPlayerSubClaimPropertiesSync,
+			ClaimsManagerPlayerAnchorsSync claimsManagerPlayerAnchorsSync,
 			ClaimsManagerPlayerStateSync claimsManagerPlayerStateSyncHandler,
 			ClaimsManagerPlayerRegionSync claimsManagerPlayerSyncHandler
 	) {
@@ -144,6 +147,7 @@ public class ServerPlayerData extends ServerPlayerDataAPI {
 		this.claimsManagerPlayerStateSync = claimsManagerPlayerStateSyncHandler;
 		this.claimsManagerPlayerClaimOwnerPropertiesSync = claimsManagerPlayerClaimOwnerPropertiesSync;
 		this.claimsManagerPlayerSubClaimPropertiesSync = claimsManagerPlayerSubClaimPropertiesSync;
+		this.claimsManagerPlayerAnchorsSync = claimsManagerPlayerAnchorsSync;
 	}
 
 	@Override
@@ -241,6 +245,10 @@ public class ServerPlayerData extends ServerPlayerDataAPI {
 		return claimsManagerPlayerSubClaimPropertiesSync;
 	}
 
+	public ClaimsManagerPlayerAnchorsSync getClaimsManagerPlayerAnchorsSync() {
+		return claimsManagerPlayerAnchorsSync;
+	}
+
 	public PlayerClaimActionRequestHandler getClaimActionRequestHandler() {
 		return claimActionRequestHandler;
 	}
@@ -334,6 +342,23 @@ public class ServerPlayerData extends ServerPlayerDataAPI {
 
 	public void setLastPartyInvitesRequestTick(long lastPartyInvitesRequestTick) {
 		this.lastPartyInvitesRequestTick = lastPartyInvitesRequestTick;
+	}
+
+	// [Team Claims] see the fields
+	public Boolean getSyncedAdminMenu() {
+		return syncedAdminMenu;
+	}
+
+	public void setSyncedAdminMenu(Boolean syncedAdminMenu) {
+		this.syncedAdminMenu = syncedAdminMenu;
+	}
+
+	public long getLastAdminConfigsRequestTick() {
+		return lastAdminConfigsRequestTick;
+	}
+
+	public void setLastAdminConfigsRequestTick(long lastAdminConfigsRequestTick) {
+		this.lastAdminConfigsRequestTick = lastAdminConfigsRequestTick;
 	}
 
 	public void setHasMod(boolean hasMod) {
@@ -482,6 +507,14 @@ public class ServerPlayerData extends ServerPlayerDataAPI {
 
 	public ResourceKey<Level> getLastClaimCheckDim() {
 		return lastClaimCheckDim;
+	}
+
+	public void setLastClaimCheckAnchor(boolean lastClaimCheckAnchor) {
+		this.lastClaimCheckAnchor = lastClaimCheckAnchor;
+	}
+
+	public boolean getLastClaimCheckAnchor() {
+		return lastClaimCheckAnchor;
 	}
 
 }

@@ -38,6 +38,7 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -151,6 +152,12 @@ public class CommonEventsNeoForge extends CommonEvents {
 		super.onServerStopping(event.getServer());
 	}
 	
+	//[Team Claims]
+	@SubscribeEvent
+	public void onServerStopped(ServerStoppedEvent event) {
+		super.onServerStopped(event.getServer());
+	}
+
 	@SubscribeEvent
 	public void onRegisterCommands(RegisterCommandsEvent event) {
 		super.onRegisterCommands(event.getDispatcher(), event.getCommandSelection());

@@ -1,28 +1,37 @@
-# Requirements (session 2026-10-08, v1.2.0)
+# Requirements (session 2026-11-11, v1.5.0 "one menu + World Map")
 
-Earlier state: v1.1.0+opac.0.31.6 on `fabric-port` — fork of OPAC v0.31.6 (`c0d97b37`) for MC 1.21.1, Fabric + NeoForge, Team Claims layer in `Common/src/main/java/xaero/pac/teamclaims/`. Session 2026-10-01 details: git history of this folder.
+Earlier state: 1.4.0 (`2a6e34d7`, tag `v1.4.0`, branch `claude/opac-admin-rework-d73a06`). Requirements of 1.4.0 and
+older: git history of this file.
 
-## Goals (user)
-1. **FTB Teams <-> OPAC party sync**, both directions, so a player only ever creates one team: create, invite, join, leave, kick, disband, owner transfer, name, ranks. Optional: active only when FTB Teams is installed (+ config switch `ftbTeamsSync`, default on).
-2. **Party screen** opened by a hotkey (new rebindable key, default `P`) and from the existing OPAC menu; replaces typing `/oparties ...`: create with name, members + ranks, invite, accept/decline invites sent to you, kick, promote/demote, transfer, rename, leave, disband (confirm), private + team claim numbers. English + German.
-3. **Private and team claim budgets separated**: private 500 per player (OPAC `maxPlayerClaims`); team pool 0 with one member, 500 from 2 members, +25 per further member; team claims no longer count against private limits. Forceloads the same way: private = OPAC limit, team pool 10 from 2 members, +2 per further member. All values configurable.
-4. **Shrinking teams ("bulletproof")**: when a team is over its limit (member left/kicked, config change, upgrade), members get a warning to unclaim; after 1 week real time (configurable) the most recently claimed team claims are unclaimed automatically until the team is within its limit.
+## Goals (owner, 2026-11-11)
+1. Xaero's World Map integration (Fabric 1.21.1, newest World Map = 1.47.0 from the Nytheria instance): right-click
+   entries "Claim as Team", "Claim as Private", a switch for the claim mode, "Open claims menu"; a button on the map
+   showing mode + budget ("Claiming: Team 34/120"), click switches.
+2. One menu: the hub (P) is the default menu and replaces OPAC's old main menu (OPAC key and API open the hub too).
+   Pages Overview, Party, Claims, Team, Settings, Admin; Settings holds all of OPAC's detailed config screens.
+3. Overhaul: more appealing, easier to navigate (sidebar with icons, sections, grouped + searchable detailed settings
+   with reset to default), vanilla-style widgets, no new library.
+4. Claims map in the menu: terrain from loaded chunks behind the claim colours, zoom, legend.
+5. Defaults and options: lead reviews Team Claims + client defaults (OPAC server defaults unchanged), adds client options
+   (World Map button on/off + position, map default zoom). Every change documented.
+6. Everything documented; owner can go back to 1.4.0 (tag `v1.4.0`, pushed before any change).
 
-## Confirmed answers / defaults
-- FTB Teams 2101.1.11 (newest for 1.21.1, the user's pack uses it); FTB Chunks is not installed.
-- First sync on an existing world: a party that exists in one mod only is created in the other; on conflicting membership OPAC wins.
-- Rank mapping: Owner<->Owner; OPAC Admin/Moderator -> FTB Officer; FTB Officer -> OPAC Moderator; Member<->Member (OPAC Claimer -> FTB Member).
-- Not synced: allies, FTB colour/description, party chat.
-- Invites: an invite in either mod shows in both; accepting in either joins both. FTB has no invite/rank events -> FTB-side invites and rank changes are picked up by a ~1 s check.
-- Refactoring of Team Claims budget logic and new `[Team Claims]`-marked hooks in upstream files allowed; protocol change allowed (client + server same version).
-- Version `1.2.0+opac.0.31.6`. No new shipped dependencies (FTB Teams, FTB Library, Architectury are already compile-only); they may be added to dev/test runs only.
-- Git: working branch `v1.2-dev` off `fabric-port`, pushed to origin (github.com/navrelis/OPAC_PartyClaims). No merge into `fabric-port`/`main` unless the user says so. Never force-push.
-- Release: build both jars into `ExportedJars/v1.2.0/` (not committed) + update listing text. No CurseForge upload.
-- No Graphify this session (user).
+## Done means
+- Version 1.5.0, both loaders build; World Map features Fabric only (NeoForge builds and works without them).
+- All gametests green (both loaders, with/without FTB Teams, save compat); two-player test extended and green with
+  World Map in the dev client; linkcheck vs World Map 1.47.0 + Minimap 26.6.0 clean.
+- Fabric jar into the Nytheria dev instance (old to mods_backup), CurseForge Release both loaders, pushed to
+  `claude/opac-1.5-unified-menu` (never main, never force); report with manual checklist.
 
 ## Standing constraints
-- MC 1.21.1; Fabric Loader 0.19.5, Fabric API 0.116.17+1.21.1, FCAP 21.1.6; NeoForge 21.1.168 (range `[21.0.0-beta, 21.2)`), NeoGradle 7.0.181, Gradle 8.14.5, loom 1.11.8, Java 21.
-- Mod id `openpartiesandclaims`. Existing world data (claims, `<world>/data/opacteamclaims/**`, `opacteamclaims_data`) must keep loading.
-- Upstream OPAC behaviour unchanged when Team Claims is disabled; Common delta to upstream minimal, additive, marked `[Team Claims]`.
-- HARD BOUNDARY: never touch the Nytheria modpack instance; all work stays inside this repo.
-- Dev server `run-server/eula.txt=true`, `online-mode=false` were authorised by the user earlier.
+- As in 1.4.0 (`project.md` conventions): no new shipped dependencies (World Map compile-only + dev runtime only),
+  upstream delta minimal and marked `[Team Claims]`, existing world data and configs keep loading.
+- Owner said: "do whatever you think is good", no further questions needed.
+- Owner's own `unified-xaero-worldmap` 2.0.4 only mixes into World Map's MapProcessor/MapSaveLoad (no conflict).
+
+## 2026-12-05 v1.7.0 (user, via screenshot + answers)
+- Party duels: a member challenges another member of the same party (command + button on the Party page); the other accepts or declines; either can cancel; ends on death, logout, leaving the party. Party members cannot hurt each other unless a duel between them runs.
+- Universal PvP switch per player: off = takes no damage from and deals none to other players (melee, projectiles, potions, tamed pets). Default ON for new players. `/pvp on|off` + hub toggle. Switching blocked until 10 s after the player's last PvP hit. Accepted duel overrides it for that pair. Server config: default state, toggle allowed.
+- Chat reminder (user): tell players on join that they can turn PvP off, with a clickable dismiss so it stops showing.
+- Release 1.7.0, both loaders, CurseForge project 1704256 as Release; Fabric slug-check override approved by the user in chat for this upload (2026-12-05).
+- Install the Fabric jar into the NytheriaDevelopment instance, old OPAC jar out (to `F:\Coding\NytheriaDevelopment\mods_backup\`).

@@ -50,9 +50,9 @@ import static xaero.pac.teamclaims.gametest.TeamClaimsLogicTestCases.*;
 import static xaero.pac.teamclaims.gametest.TeamClaimsOverviewTestCases.removePlayerQuiet;
 
 /**
- * Dev/test-only, loader-neutral test bodies for the party screen's four packets (ids 50 to 53): the request for the
- * received invitations (50) and its answer (51), declining an invitation (52), and the claim and forceload budgets
- * (53) that the request also triggers. Same conventions as {@link TeamClaimsBudgetTestCases}: a chunk offset of 1000
+ * Dev/test-only, loader-neutral test bodies for the party screen's four packets (ids 100 to 103): the request for the
+ * received invitations (100) and its answer (101), declining an invitation (102), and the claim and forceload budgets
+ * (103) that the request also triggers. Same conventions as {@link TeamClaimsBudgetTestCases}: a chunk offset of 1000
  * per test starting at 90000, cleanup of parties, players, claims and clock on every path, every test registered with
  * the loader's empty structure template and the default timeout.
  * <p>
@@ -72,10 +72,10 @@ public final class TeamClaimsPacketTestCases {
     public static final int RATE_LIMIT_TIMEOUT_TICKS = 100;
 
     private static final long HOUR = 3_600_000L;
-    private static final int ID_REQUEST = 50;
-    private static final int ID_INVITES = 51;
-    private static final int ID_DECLINE = 52;
-    private static final int ID_BUDGET = 53;
+    private static final int ID_REQUEST = 100;
+    private static final int ID_INVITES = 101;
+    private static final int ID_DECLINE = 102;
+    private static final int ID_BUDGET = 103;
 
     private TeamClaimsPacketTestCases() {}
 
@@ -117,8 +117,8 @@ public final class TeamClaimsPacketTestCases {
 
     // ==================== Tests: registration and codecs ====================
 
-    /** The four packets are registered with ids 50 to 53, their codecs, and the handler of the side that receives them. */
-    public static void packetsAreRegisteredWithIds50To53(GameTestHelper helper) {
+    /** The four packets are registered with ids 100 to 103, their codecs, and the handler of the side that receives them. */
+    public static void packetsAreRegisteredWithIds100To103(GameTestHelper helper) {
         PacketHandlerFull handler = packetHandler();
         assertRegistered(helper, handler, ID_REQUEST, ServerboundPartyInvitesRequestPacket.class,
                 ServerboundPartyInvitesRequestPacket.Codec.class, ServerboundPartyInvitesRequestPacket.ServerHandler.class, true);
@@ -131,7 +131,7 @@ public final class TeamClaimsPacketTestCases {
         helper.succeed();
     }
 
-    /** Request (50): no content, so nothing is written, an empty buffer decodes, and anything left over is rejected. */
+    /** Request (100): no content, so nothing is written, an empty buffer decodes, and anything left over is rejected. */
     public static void requestPacketCodec(GameTestHelper helper) {
         ServerboundPartyInvitesRequestPacket.Codec codec = new ServerboundPartyInvitesRequestPacket.Codec();
         FriendlyByteBuf out = buffer();
@@ -146,7 +146,7 @@ public final class TeamClaimsPacketTestCases {
     }
 
     /**
-     * Invitations (51): equal content after a round trip, at most 64 entries (more are cut off when writing and
+     * Invitations (101): equal content after a round trip, at most 64 entries (more are cut off when writing and
      * refused when reading), names cut to 128 and 64 characters when writing and refused when longer, a missing name is
      * written as an empty one, and a count that is negative or too large, missing or trailing bytes, an empty buffer and
      * more than 65536 bytes are all rejected.
@@ -213,7 +213,7 @@ public final class TeamClaimsPacketTestCases {
         helper.succeed();
     }
 
-    /** Decline (52): the party id survives a round trip, 16 bytes are written, and any other size is rejected. */
+    /** Decline (102): the party id survives a round trip, 16 bytes are written, and any other size is rejected. */
     public static void declinePacketCodec(GameTestHelper helper) {
         ServerboundPartyInviteDeclinePacket.Codec codec = new ServerboundPartyInviteDeclinePacket.Codec();
         UUID partyId = UUID.randomUUID();
@@ -230,7 +230,7 @@ public final class TeamClaimsPacketTestCases {
     }
 
     /**
-     * Budget (53): equal content after a round trip (unlimited limits and long time spans too), an unavailable budget
+     * Budget (103): equal content after a round trip (unlimited limits and long time spans too), an unavailable budget
      * is a single byte and decodes to {@link PartyBudgetData#UNAVAILABLE} whatever else it carried, and a negative
      * count or time, missing or trailing bytes, an empty buffer and more than 256 bytes are all rejected.
      */
@@ -274,7 +274,7 @@ public final class TeamClaimsPacketTestCases {
         helper.succeed();
     }
 
-    // ==================== Tests: request (50) and answer (51) ====================
+    // ==================== Tests: request (100) and answer (101) ====================
 
     /**
      * A player invited by two parties (one with a custom party name, one with the default) asks for the invitations:
@@ -434,7 +434,7 @@ public final class TeamClaimsPacketTestCases {
         }
     }
 
-    // ==================== Tests: decline (52) ====================
+    // ==================== Tests: decline (102) ====================
 
     /**
      * Declining removes exactly that invitation: the party no longer lists the player as invited, the other party still
@@ -559,7 +559,7 @@ public final class TeamClaimsPacketTestCases {
         }
     }
 
-    // ==================== Tests: budget packet (53) ====================
+    // ==================== Tests: budget packet (103) ====================
 
     /** A player in no team: their private claims and forceloads against their own limits, everything about a team 0 or false. */
     public static void budgetPacketOfPlayerWithoutTeam(GameTestHelper helper, RecorderFactory recorders) {
@@ -675,6 +675,45 @@ public final class TeamClaimsPacketTestCases {
         }
     }
 
+    /**
+     * The same team above its limits with {@code overLimitEnforcement} off: the packet still carries how many team
+     * claims and forceloads are above the limits, but no time left (the party screen only shows a countdown for a
+     * time above 0), also right after the switch, while the old deadlines are still stored, and after the check
+     * dropped them.
+     */
+    public static void budgetPacketShowsNoTimeLeftWithoutOverLimitEnforcement(GameTestHelper helper, RecorderFactory recorders) {
+        Team t = Team.create(helper, "T155", 95000);
+        int x0 = t.x0;
+        long[] now = {System.currentTimeMillis()};
+        try {
+            UUID partyId = t.party.getId();
+            t.cm.setBudgetSettingsOverride(partyId, new BudgetSettings(2, 3, 4, 2, 3, 72));
+            int ownerSub = t.teamSub(t.ownerId);
+            for (int i = 0; i < 3; i++) t.claim(t.ownerId, ownerSub, x0 + i, 0, i < 2);
+            t.cm.setClock(() -> now[0]);
+            t.cm.setBudgetSettingsOverride(partyId, new BudgetSettings(2, 1, 4, 1, 3, 72));
+            capture(t.server, t.player, recorders, () -> t.cm.checkOverLimit(partyId));
+            int privateClaimLimit = claimsAPI(t.server).getPlayerFullClaimLimit(t.playerId);
+            int privateForceloadLimit = claimsAPI(t.server).getPlayerFullForceloadLimit(t.playerId);
+            assertOverLimitBudget(helper, budgetSentTo(t.server, t.player, recorders), privateClaimLimit, privateForceloadLimit,
+                    72 * HOUR, "with enforcement on");
+
+            t.cm.setBudgetSettingsOverride(partyId, new BudgetSettings(2, 1, 4, 1, 3, 72, false));
+            helper.assertTrue(t.cm.getTeamData(partyId).getClaimDeadline() != 0, "test setup: expected the deadline to still be stored");
+            assertOverLimitBudget(helper, budgetSentTo(t.server, t.player, recorders), privateClaimLimit, privateForceloadLimit,
+                    0, "right after switching enforcement off");
+            capture(t.server, t.player, recorders, () -> t.cm.checkOverLimit(partyId));
+            helper.assertTrue(!t.cm.getTeamData(partyId).hasOverLimitDeadline(), "expected the check to drop the deadlines");
+            now[0] += 100 * HOUR;
+            assertOverLimitBudget(helper, budgetSentTo(t.server, t.player, recorders), privateClaimLimit, privateForceloadLimit,
+                    0, "after the check, a long time later");
+            helper.succeed();
+        } finally {
+            t.cm.setClock(null);
+            t.cleanup(x0, 0, x0 + 1, 0, x0 + 2, 0);
+        }
+    }
+
     private static void assertOverLimitBudget(GameTestHelper helper, PartyBudgetData budget, int privateClaimLimit,
             int privateForceloadLimit, long millisLeft, String stage) {
         PartyBudgetData expected = new PartyBudgetData(true, 0, privateClaimLimit, 0, privateForceloadLimit, true, 2, 2, 3, 1, 2, 1,
@@ -779,7 +818,7 @@ public final class TeamClaimsPacketTestCases {
      * Runs {@code action} with the connection of the player replaced by a recorder and returns the OPAC packets that
      * were sent to the player meanwhile, in order. The connection is back in place when this returns.
      */
-    private static List<Object> capture(MinecraftServer server, ServerPlayer player, RecorderFactory recorders, Runnable action) {
+    static List<Object> capture(MinecraftServer server, ServerPlayer player, RecorderFactory recorders, Runnable action) {
         ServerGamePacketListenerImpl original = player.connection;
         PacketRecorder recorder = recorders.create(server, player);
         try {

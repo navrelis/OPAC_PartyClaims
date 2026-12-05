@@ -21,8 +21,7 @@ package xaero.pac.client;
 import net.minecraft.client.Minecraft;
 import xaero.pac.OpenPartiesAndClaims;
 import xaero.pac.client.event.api.OPACClientAddonRegisterEventContext;
-import xaero.pac.client.gui.MainMenu;
-import xaero.pac.client.gui.party.PartyScreen;
+import xaero.pac.client.gui.hub.HubTabs;
 
 public class ClientTickHandler {
 
@@ -35,9 +34,17 @@ public class ClientTickHandler {
 			firstTickHandled = true;
 		}
 		if(clientData.getKeyBindings().openModMenu.consumeClick())
-			Minecraft.getInstance().setScreen(new MainMenu(null, null));
-		if(clientData.getKeyBindings().openPartyMenu.consumeClick())
-			Minecraft.getInstance().setScreen(new PartyScreen(null, null));
+			HubTabs.openLast(Minecraft.getInstance(), null, null);//[Team Claims] the OPAC menu is the hub
+		//[Team Claims] P is also vanilla's Social Interactions key and only one of the two gets the presses, so while they share a key the hub takes both
+		int hubClicks = 0;
+		while(clientData.getKeyBindings().openHubMenu.consumeClick())
+			hubClicks++;
+		Minecraft minecraft = Minecraft.getInstance();
+		if(HubTabs.isSharedWithSocialInteractions(minecraft))
+			while(minecraft.options.keySocialInteractions.consumeClick())
+				hubClicks++;
+		if(hubClicks > 0)
+			HubTabs.openLast(minecraft, null, null);
 	}
 
 }	

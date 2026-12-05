@@ -1,107 +1,111 @@
-# Final report — OPAC Team Claims 1.2.0 (Fabric + NeoForge 1.21.1), sessions 2026-10-08 / 2026-10-09
+# Final report — OPAC Team Claims 1.4.0 (Fabric + NeoForge 1.21.1), sessions 2026-10-17 / 2026-10-18
 
-Branch `v1.2-dev` on github.com/navrelis/OPAC_PartyClaims, merged into `fabric-port` (GitHub default) on 2026-10-09;
-`main` untouched. Release files: `ExportedJars/v1.2.0/`
-(`opac-team-claims-fabric-1.21.1-v1.2.0.jar`, `opac-team-claims-neoforge-1.21.1-v1.2.0.jar`, `CURSEFORGE.md`; jars are
-not committed). Version `1.2.0+opac.0.31.6`, mod id `openpartiesandclaims`. CurseForge (project 1704256, Beta): NeoForge file 9106819 and
-Fabric file 9108825 uploaded on 2026-10-09; the project description on the website is still the 1.1.0 text.
-(The v1.1.0 report is in the git history of this file.)
+Branch `claude/opac-admin-rework-d73a06` on github.com/navrelis/OPAC_PartyClaims (based on `v1.3-dev`, = 1.3.0); `main`
+and `fabric-port` untouched. Version `1.4.0+opac.0.32.7`. (1.3.0 report: git history of this file.)
 
-## Requirements → implementation
-| # | Requirement | Result |
+## Release
+| | Fabric | NeoForge |
 |---|---|---|
-| 1 | One team for FTB Teams and OPAC | Optional two-way sync (`ftbTeamsSync`, default on, only with FTB Teams installed; tested with FTB Teams 2101.1.11). Mirrored both ways, also for offline players: create, disband, join, leave, kick, owner, name, ranks, invitations. Three-way merge per party pair against a saved baseline; OPAC wins on the first sync and on conflicts; what cannot be mirrored yet stays pending and is retried. `/teamclaims ftbsync status` / `resync` (permission level 2). Nothing of FTB Teams is in the jars and no FTB class is loaded without it. |
-| 2 | Screen instead of `/oparties ...` | Party screen on key `O` (rebindable; `P` is vanilla's Social Interactions) and a "Party" button in the OPAC menu: create, invitations sent to you (accept / decline), members and ranks, invite, cancel invite, kick, make owner, rename, leave, disband, private and team budget lines with the over-limit countdown. English + German. Packets 50–53. |
-| 3 | Separate private and team claims | Private claims count against OPAC's own limit only (500 by default); team claims against the team pool only: 0 below 2 members, 500 with 2, +25 per further member; team forceloads 10, +2 per further member. All values are options of the Team Claims server config. |
-| 4 | "Bulletproof" when a team shrinks | A team above its limit is warned (at once, at login, daily) with the time left and the ways out; after `overLimitGraceHours` (7 days real time, also while the server is off) the newest team claims are unclaimed until the team is within its limit; same for team forceloads (forceload turned off, claim stays). The deadline is cancelled when the team is back within the limit. Shown in chat, `/teamclaims info` and the party screen. |
+| Jar (ExportedJars/v1.4.0, gitignored) | `opac-team-claims-fabric-1.21.1-v1.4.0.jar` | `opac-team-claims-neoforge-1.21.1-v1.4.0.jar` |
+| SHA-256 | `af61fbad…ccbe1c` | `e1accc83…4d4` |
+| CurseForge (project 1704256, Release) | file **9233932** | file **9233929** |
+| Relations | fabric-api (req.), forge-config-api-port (req.), ftb-teams-fabric (opt.) | none (as 1.1.0–1.3.0) |
 
-## Things you should know (decisions and behaviour)
-- **Solo teams lose their team claims after the update unless something is done.** A team with one member has a team
-  limit of 0 (`teamClaimsMinMembers = 2`). On the first start with 1.2.0 such teams get the warning and, a week later,
-  their team claims are unclaimed. Ways out: a second member joins, `/teamclaims convert topersonal`, or you set
-  `teamClaimsMinMembers = 1`. README and the CurseForge text have an "Updating from 1.1.0" section for this.
-- **Disband:** team claims become private claims of whoever made them only as far as that player has private room; the
-  rest is unclaimed at once, newest first (otherwise disbanding would turn a team pool into extra private land). The
-  confirmation in the party screen says so.
-- **Disbanding in FTB Teams disbands the OPAC party too** (last FTB member leaves, or `force-disband`), with the claim
-  consequences above. Exception (found in review and fixed): if the OPAC party still has members FTB Teams never had
-  (not logged in since FTB Teams was installed, FTB party full, join refused), the party is kept, the FTB party is
-  created again and the former FTB owner is told.
-- The deadline is cancelled as soon as the team is back within its limit, so re-inviting a member resets it.
-- Zero time left reads "1 min" (same rounding as the party screen); the time value loses its white colour for players
-  without the mod on the client.
-- Third-party mods using the OPAC API still see a player's own team claims in `getClaimCount()`.
-- FTB Teams has no events for invitations, declines and rank changes: those are picked up within about a second.
-  The hooks and FTB events do not say who acted, so messages go to the affected player, the party owner or the FTB
-  owner and officers.
-- After a server crash between a disband and the next world save, the disband is read as "one side vanished" and the
-  party is created again from the other mod (the removal note is saved with the world).
-- An OPAC-side owner transfer renames the party to the new owner's party name (OPAC behaviour) and FTB follows.
+Links: https://www.curseforge.com/minecraft/mc-mods/open-parties-and-claims-team-claims/files/9233932 (Fabric) and
+https://www.curseforge.com/minecraft/mc-mods/open-parties-and-claims-team-claims/files/9233929 (NeoForge); new files
+may show as processing until CurseForge has reviewed them.
+Relation-slug override (cfwidget slug lookup 404 for forge-config-api-port and ftb-teams-fabric, both confirmed by project
+id 547434 / 438497): approved by the owner in chat, 2026-10-18.
 
-## What can stay "pending" in the FTB Teams sync (retried, listed by `/teamclaims ftbsync status`)
-A member or owner FTB Teams has never seen (resolved at their first login); FTB party at `max_party_size`; a join,
-ownership transfer, leave, create or disband FTB Teams refuses; a new OPAC owner who is not in the FTB party yet; an FTB
-party whose owner is in another OPAC party; an FTB party OPAC did not create a party for; an unexpected error while
-merging one pair (the other pairs go on). Resolved at once for OPAC instead of pending: an FTB join, invitation or name
-OPAC cannot take is undone and the players concerned are told.
+Dev instance `NytheriaDevelopment\mods`: `opac-team-claims-fabric-1.21.1-v1.4.0.jar` added (same SHA-256 as above);
+`opac-team-claims-fabric-1.21.1-v1.3.0.jar` moved to `F:\Coding\NytheriaDevelopment\mods_backup\`. Nothing committed there.
 
-## Changed files (88 files, by area; since `fabric-port` 994f95b)
-- **Budgets + grace (T1):** `teamclaims/TeamClaimManager`, `TeamClaimsBridgeHandler`, `TeamClaimsOverview`,
-  `TeamClaimsConvert`, `config/TeamClaimsServerConfig`; marked hooks in `common/server/claims/**` (claims manager,
-  claim/forceload helpers, synchronizer, ticket manager, about/transfer commands, chunk protection), `common/claims/player/**`.
-- **Party screen (T2, T4):** `client/gui/party/**` (5 files), key binding, main menu button, `client/parties/party/**`,
-  packets `common/packet/parties/**` (7 files) + `PacketRegister`, `common/parties/party/ReceivedPartyInvite`,
-  `ServerPlayerData` (request rate limit).
-- **FTB Teams sync (T3):** `teamclaims/ftbsync/**` (7 classes), hooks in `ServerParty` (invite, un-invite, rank) and
-  `TeamClaimsIntegration`, lifecycle in `TeamClaimsCommon`, command node, `ftbTeamsSync` option; build: FTB and
-  Architectury mavens, compile-only dependencies, `gametestFtb` source sets, runs `:Fabric:runBootTestFtb` and
-  `:NeoForge:runTeamClaimsGameTestFtb`, CI workflow; `ftbteams` as suggested / optional dependency in both metadata files.
-- **Texts (T4, T5a, T5b):** `en_us.json`, new `de_de.json` (fork strings: Team Claims, party screen, FTB sync).
-- **Tests:** `Common/src/gametest/**` (budget, packet and FTB sync cases), wrappers in `Fabric/src/gametest/**` and
-  `NeoForge/src/gametest/**`.
-- **Release:** `gradle.properties` (version, description), `README.md`, `ExportedJars/v1.2.0/CURSEFORGE.md`.
+## What was implemented, per requirement
+- **Rank-button bug** (party screen changed a different row): root cause: member rows were sorted by rank, so after a
+  rank change the clicked member moved to another row and the next click hit someone else. Fix: rows ordered owner, name,
+  uuid (393e7956); regression gametests; the two-player test proves it in a real client (a third member sits between
+  owner and Player2, rows unchanged after the click, server shows only Player2 changed).
+- **Tabbed hub on P** (Party | Claims | Team | Admin): 3e868c55, 8153a389, 9ca8a7a6. New key binding id so P reaches
+  players whose options.txt already saved O.
+- **P-key finding** (T8, f332ab36): vanilla Social Interactions is also P and vanilla keeps one KeyMapping per key, so
+  the hub key never fired (P opened Social Interactions). Fix: while the hub key and Social Interactions share key and
+  modifier, the hub takes the clicks of both (drained at client-tick start, before vanilla's handleKeybinds). Rebinding
+  Social Interactions restores vanilla behaviour. NeoForge's `KeyMapping.same()` was not used (it treats P and Ctrl+P as
+  the same); the modifier is compared through the platform key-binding helper. Docs updated (README, CURSEFORGE.md).
+- **GUI for team claims**: Claims tab (chunk grid, select, claim/unclaim/forceload/unforceload, Private/Team toggle,
+  budgets, oversize selection disables actions) and Team tab (roles, territory messages, convert, team settings;
+  read-only for members).
+- **Permission-gated Admin menu** (op level 2 or `xaero.pac_admin_menu`): server options of OPAC and Team Claims (live
+  vs restart-only with pending value), player bonuses with lookup, team bonuses; every request checked server side
+  (5ec9c0dc backend, 9ca8a7a6 UI).
+- **Automated two-player test** (owner requirement, no computer-use; T9, 04e77a06 + 60606a99): dev-only, gated by
+  `-PtwoPlayerTest`, one command `pwsh -File tools/twoplayertest/Run-TwoPlayerTest.ps1` (server + two Fabric clients,
+  scripted driver, server snapshots, screenshots, results.json / summary.md, exit code). Not in any jar (listing checked).
+- **Docs**: README (hub, admin menu, team bonus, updating from 1.3.0, two-player test), changelog, CURSEFORGE.md.
 
-## Checks run by the lead
-- After every task: full diff read, both builds, all test runs (details per task in `log.md`).
-- Corrections sent after review: FTB-side deletion with pending members (T3), stale mod description (T5b).
-- Final run on the release state: `gradlew clean :Fabric:build :NeoForge:build :Fabric:runBootTest :NeoForge:runTeamClaimsGameTest`, then `gradlew :Fabric:runBootTestFtb :NeoForge:runTeamClaimsGameTestFtb` -> BUILD SUCCESSFUL twice; `:Fabric:runBootTest` and
-  `:NeoForge:runTeamClaimsGameTest` without FTB Teams 77/77 each; `:Fabric:runBootTestFtb` and
-  `:NeoForge:runTeamClaimsGameTestFtb` with FTB Teams 111/111 each (77 + 34 sync tests).
-- Jars: no `dev/ftb`, `dev/architectury` or gametest entries; version 1.2.0 in both metadata files; exported jars
-  have the same content as the final build (only the build timestamp in the manifest differs).
-- Lang: `en_us.json` and `de_de.json` valid JSON, same placeholders per key, same key order; every Team Claims,
-  party-screen and FTB-sync key used in code exists in both, none unused.
-- Leftover scan: no TODO / FIXME / System.out / printStackTrace in anything changed since 1.1.0.
+## Changed files (main areas)
+- `Common/src/main/java/xaero/pac/client/gui/hub/` (HubTabs, Claims/Team/Admin tab screens, AdminConfigView,
+  AdminValueRules): the hub UI.
+- `Common/src/main/java/xaero/pac/client/ClientTickHandler.java`, `client/controls/keybinding/IKeyBindingHelper.java` +
+  Fabric/NeoForge helpers: hub key and the P conflict.
+- Party screen (member order), `client/teamclaims/TeamClaimsClientData.java` / `TeamClaimsClientRequests`: client data
+  and the only send path for hub requests.
+- Server side Team Claims: admin access, config registry, bonus storage (optional JSON fields), packets 104–113, command
+  `/teamclaims bonus`; network version 7001 / NeoForge protocol 1.11.0-teamclaims.1.
+- Lang en + de; gametests (Common/src/gametest + Fabric/NeoForge wrappers).
+- `Fabric/build.gradle` (dev-only block), `Fabric/src/twoplayertest/**`, `tools/twoplayertest/**`: the two-player test.
+- README.md, ExportedJars/v1.4.0/CURSEFORGE.md.
+102 files, +14.9k / −65 lines against 1.3.0 (most of it tests and the new UI).
 
-## Manual test checklist (needs two clients; cannot be automated)
-1. Key `O` opens the party screen and closes it again when no text field is focused; the key shows in Controls;
-   "Party" button in the OPAC menu (apostrophe key).
-2. No party: create with / without a name (invalid characters turn the box red); a second player's invite appears
-   within about 2 s; Accept joins, Decline removes it.
-3. In a party as owner / admin / moderator / member: Kick, rank button, Make owner (confirm), Invite (text + player
-   suggestions), Cancel invite, Rename, Leave / Disband (confirm) — buttons appear exactly when the server allows it.
-4. Budget lines: private line always; team line in a team; yellow hint with fewer than 2 members; red countdown while
-   over the limit ("d h" / "h min" / "min"), gone after unclaiming.
-5. Window at 320x240 (largest GUI scale): nothing overlaps, at least 3 member rows visible.
-6. German language: no raw keys, long confirmation texts wrap.
-7. Budgets: with 500/500 private claims, team claims still work and vice versa; `/teamclaims info` matches the screen.
-8. Kick a member of a team that uses its whole limit → warning to all online members, again at login and daily; after
-   the deadline (set `overLimitGraceHours` small) the newest team claims are gone.
-9. Disband with more team claims than private room → chat line with kept / unclaimed counts.
-10. With FTB Teams installed: every party action done in OPAC shows in FTB Teams and the other way round (create,
-    invite, accept, decline, leave, kick, transfer, rename, promote / demote, disband); `/teamclaims ftbsync status`.
-11. Server without FTB Teams behaves as before; a 1.1.0 world with a solo team shows the warning after the update.
+## Key decisions (full list in decisions.md)
+- Member rows ordered owner, name, uuid (no rank).
+- Hub tabs are separate screens with a shared tab bar; the Party tab is the 1.3 party screen.
+- All OPAC server options carry upstream's `worldRestart` flag, so admin edits to them are saved to the toml and apply
+  after a restart (Team Claims options apply live); upstream flags unchanged.
+- P conflict: route Social Interactions clicks to the hub while both share the key; no change to vanilla bindings.
+- In-game acceptance = automated scripted two-player run (owner); T9 to Opus (new architecture, false greens costly).
+
+## Checks and tests run (lead, on the final code)
+| Run | Fabric | NeoForge |
+|---|---|---|
+| Default gametests (`runBootTest` / `runTeamClaimsGameTest`) | 135 / 135 | 135 / 135 |
+| With FTB Teams (`runBootTestFtb` / `runTeamClaimsGameTestFtb`) | 169 / 169 | 169 / 169 |
+| Save compatibility (1.2.0 world data) | 4 / 4 | 4 / 4 |
+| Build | green | green |
+- **Two-player test** (real dedicated server + 2 Fabric dev clients, default key bindings): **55 / 55 PASS, 0 FAIL,
+  0 SKIPPED**, first run; a second run identical. Results, screenshots (GUI scale 2 and 4) and logs:
+  `F:\Coding\OPAC_PartyClaims\.claude\worktrees\opac-clienttest\build\twoPlayerTest\20261017-233735\`
+  (`summary.md`, `results.json`, `Player1\screenshots\` 26 PNGs, `Player2\screenshots\` 13 PNGs). The lead checked the
+  counts and the rank-click and read-only screenshots. Covers: P opens/closes the hub and not while typing; party
+  create/invite/accept; rank click; Claims claim/unclaim/Team toggle/oversize; Team tab owner edit + member read-only;
+  Admin tab op only, live option, restart-only pending, team bonus, player bonus via lookup, the suggestion-button click
+  (no crash), a non-admin's crafted admin requests rejected with a log warning.
+- Harness self-check `:Fabric:runTwoPlayerTestSelfCheck -PtwoPlayerTest`: 6 / 6; dry run OK.
+- Jar listings without `-PtwoPlayerTest`: same entries as before, 0 harness entries.
+- Linkcheck vs Xaero's World Map 1.47.0 + Minimap 26.6.0 (on 9ca8a7a6; unchanged API since): 0 missing.
+- Nytheria dev instance start with the 1.4.0 jar and all 647 mods (perf harness `startup`, player profile because the
+  owner was playing at the time): title screen after 139.6 s, OPAC 1.4.0+opac.0.32.7 loaded, no OPAC WARN/ERROR lines.
+
+## Manual test checklist (not automated)
+- Claim map colours, markers and hover tooltip; Forceload / Unforceload buttons; Xaero's World Map "Claim Selected".
+- Convert with its confirmation; team settings screen; the territory-messages toggle.
+- A small window / GUI scale 3 on a real monitor resolution.
+- A 1.3.0 client joining a 1.4.0 server is refused.
+- Admin path via the permission node (only op level was tested).
+- NeoForge: hub on Ctrl+P with Social Interactions on P (both mappings may fire; untested).
+
+## Model usage
+Long tasks count 2, short 1. Opus: T2 (2), T9 (2) = 4. Sonnet: T1 1, T3 2, T4a 2, T5 1, T4b 2, docs recheck 1, T8 1,
+README test section 1 = 11. Opus ≈ 27 %. No precision overrides.
 
 ## Known limitations and recommendations
-- Not tested in a real multiplayer session or with a real client: the party screen and the FTB Teams sync are covered by
-  headless gametests (mock and offline players) only. Use the checklist above before a public release; suggested
-  release type Beta.
-- Client and server must both run 1.2.0.
-- Not covered by an automated test: an FTB Teams version without the classes the sync uses (the sync then turns
-  itself off and says so), a permission mod refusing FTB's party creation, FTB refusals other than "party full",
-  `partyOwnedClaims` together with Team Claims, the rate limit of the sync's log warnings.
-- The sync uses FTB Teams implementation classes (its public API has almost no writes), so a newer FTB Teams version
-  may need an update of the sync; it fails closed (sync off, server keeps running).
-- German covers the fork's own texts; upstream OPAC texts stay English.
-- `graphify-out/` was not updated (your instruction).
-- Gradle prints "deprecated features, incompatible with Gradle 9"; a later move needs newer loom / NeoGradle.
+- The Team tab button "Team protection & appearance settings..." does not fit at GUI scale 2 / 1280×960 and scrolls
+  (vanilla scrolling label); consider a shorter label in 1.4.1.
+- Screenshots of the two-player test can contain a hover tooltip where the real mouse cursor sits over a client window.
+- Allies show as "others" in the Claims grid; the client caps the convert radius at 0..4 (from earlier notes).
+- `renderCount` in the Admin Players page rebuilds the filtered rows every frame (minor).
+- The `run-*` line in `.gitignore` also matches `Run-*.ps1` on Windows (case-insensitive); the runner script is
+  force-added. A rename or an exception line would avoid the trap for new files.
+- Graphify: rebuilt code-only (AST, 11,873 nodes, 276 communities) in this worktree's `graphify-out/` (untracked, by
+  the earlier decision not to commit it); the old graph in the main checkout was built from another path and the
+  fabric-port code and is superseded. Docs and images were not extracted (no LLM pass).

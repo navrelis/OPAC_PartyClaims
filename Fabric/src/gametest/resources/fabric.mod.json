@@ -14,11 +14,25 @@
             "xaero.pac.teamclaims.gametest.TeamClaimsRolesTest",
             "xaero.pac.teamclaims.gametest.TeamClaimsConvertTest",
             "xaero.pac.teamclaims.gametest.TeamClaimsBudgetTest",
-            "xaero.pac.teamclaims.gametest.TeamClaimsPacketTest"
+            "xaero.pac.teamclaims.gametest.TeamClaimsPacketTest",
+            "xaero.pac.teamclaims.gametest.TeamClaimsAnchorTest",
+            "xaero.pac.teamclaims.gametest.TeamClaimsLimitsPacketTest",
+            "xaero.pac.teamclaims.gametest.TeamClaimsPartyScreenTest",
+            "xaero.pac.teamclaims.gametest.TeamClaimsConfigViewTest",
+            "xaero.pac.teamclaims.gametest.TeamClaimsHubTest",
+            "xaero.pac.teamclaims.gametest.TeamClaimsXaeroMapTest",
+            "xaero.pac.teamclaims.gametest.TeamClaimsAdminTest",
+            "xaero.pac.teamclaims.gametest.TeamClaimsAdminUiTest",
+            "xaero.pac.teamclaims.gametest.TeamClaimsWorldMapTest",
+            "xaero.pac.teamclaims.gametest.TeamClaimsMapTest",
+            "xaero.pac.teamclaims.gametest.TeamClaimsColorTest",
+            "xaero.pac.teamclaims.gametest.TeamClaimsColorPickerTest",
+            "xaero.pac.teamclaims.gametest.TeamClaimsPvpTest"
         ]
     },
     "mixins": [
-        "opac_teamclaims_gametest.mixins.json"
+        "opac_teamclaims_gametest.mixins.json",
+        "opac_teamclaims_gametest_xaeromaps.mixins.json"
     ],
     "depends": {
         "openpartiesandclaims": "*",

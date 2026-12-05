@@ -36,6 +36,7 @@ public class PlayerConfigOptionClientStorage<T> implements IPlayerConfigOptionCl
 	private T value;
 	private Boolean cachedPlayerConfigurable;
 	private Boolean cachedOpConfigurable;
+	private int serverValueCount;//[Team Claims] how many values the server has sent, read by the claim colour picker
 	
 	public PlayerConfigOptionClientStorage(PlayerConfigOptionSpec<T> option, PlayerConfigClientStorage config, T value) {
 		super();
@@ -126,6 +127,15 @@ public class PlayerConfigOptionClientStorage<T> implements IPlayerConfigOptionCl
 					.onDimensionSubConfigVisualChange(config, option);
 	}
 
+	//[Team Claims] counts a value from the server, so that the claim colour picker sees an answer even when the value is unchanged
+	public void countServerValue() {
+		serverValueCount++;
+	}
+
+	public int getServerValueCount() {
+		return serverValueCount;
+	}
+
 	@Override
 	@SuppressWarnings("unchecked")
 	public void setCastValue(Object value) {
@@ -152,7 +162,11 @@ public class PlayerConfigOptionClientStorage<T> implements IPlayerConfigOptionCl
 	public boolean isPlayerMutable() {
 		if(config.getType() != PlayerConfigType.PLAYER && config.getType() != PlayerConfigType.PARTY_CLAIMS)
 			return false;
-		if(!option.isOverridable() && config instanceof PlayerSubConfigClientStorage)
+		if(
+				!option.isOverridable() &&
+				(!config.getType().hasDimensionSubConfigs() || !option.isOnlyDimensionOverridable()) &&
+				config instanceof PlayerSubConfigClientStorage
+		)
 			return false;
 		if(isAdminMutable())
 			return false;

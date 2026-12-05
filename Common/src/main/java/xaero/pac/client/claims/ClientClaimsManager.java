@@ -44,10 +44,7 @@ import xaero.pac.common.claims.ClaimStateHolder;
 import xaero.pac.common.claims.ClaimsManager;
 import xaero.pac.common.claims.action.api.ClaimingAction;
 import xaero.pac.common.claims.action.request.ClaimActionRequest;
-import xaero.pac.common.claims.player.IPlayerChunkClaim;
-import xaero.pac.common.claims.player.IPlayerClaimPosList;
-import xaero.pac.common.claims.player.IPlayerDimensionClaims;
-import xaero.pac.common.claims.player.PlayerChunkClaim;
+import xaero.pac.common.claims.player.*;
 import xaero.pac.common.claims.player.api.IPlayerChunkClaimAPI;
 import xaero.pac.common.claims.player.impersonation.SimplePlayerClaimImpersonationInfo;
 import xaero.pac.common.claims.player.mode.ClaimingMode;
@@ -57,6 +54,7 @@ import xaero.pac.common.claims.player.mode.api.ClaimingModes;
 import xaero.pac.common.claims.player.mode.api.IClaimingModeAPI;
 import xaero.pac.common.claims.storage.RegionClaimsPaletteStorage;
 import xaero.pac.common.claims.tracker.ClaimsManagerTracker;
+import xaero.pac.common.claims.util.ClaimColors;
 import xaero.pac.common.claims.util.ClaimsConstants;
 import xaero.pac.common.packet.claims.ServerboundClaimActionRequestPacket;
 import xaero.pac.common.parties.party.IPartyMemberDynamicInfoSyncable;
@@ -99,6 +97,7 @@ public final class ClientClaimsManager extends ClaimsManager<ClientPlayerClaimIn
 	private boolean adminMode;
 	private IClaimingModeAPI claimingMode;
 	private boolean partyOwnedClaims;
+	private boolean anchorBasedClaiming;
 	private UUID currentPartyOwner;
 	private SimplePlayerClaimImpersonationInfo playerImpersonationInfo;
 
@@ -207,6 +206,25 @@ public final class ClientClaimsManager extends ClaimsManager<ClientPlayerClaimIn
 	}
 
 	@Override
+	public int getAnchorCount(@Nonnull IClaimingModeAPI modeAPI) {
+		ClaimingMode mode = (ClaimingMode) modeAPI;
+		if(!loading && !alwaysUseLoadingValues) {
+			UUID countsSourceId = mode == ClaimingModes.PLAYER ? Minecraft.getInstance().player.getUUID() :
+					mode.getClientCountsSourceId();
+			if(countsSourceId != null) {
+				int anchorCountInData = 0;
+				PlayerDimensionClaims playerDimensionClaims = getPlayerInfo(countsSourceId)
+						.getDimension(Minecraft.getInstance().level.dimension().location());
+				if(playerDimensionClaims != null)
+					anchorCountInData = playerDimensionClaims.getAnchors().size();
+				return anchorCountInData;
+			}
+		}
+		ClaimingModeLimits limits = claimingModeInfoMap.get(mode).getLimits();
+		return limits == null ? 0 : limits.anchorCount;
+	}
+
+	@Override
 	public int getClaimLimit(@Nonnull IClaimingModeAPI mode) {
 		ClaimingModeLimits limits = claimingModeInfoMap.get(mode).getLimits();
 		return limits == null ? 0 : limits.claimLimit;
@@ -216,6 +234,18 @@ public final class ClientClaimsManager extends ClaimsManager<ClientPlayerClaimIn
 	public int getForceloadLimit(@Nonnull IClaimingModeAPI mode) {
 		ClaimingModeLimits limits = claimingModeInfoMap.get(mode).getLimits();
 		return limits == null ? 0 : limits.forceloadLimit;
+	}
+
+	@Override
+	public int getAnchorLimit(@Nonnull IClaimingModeAPI mode) {
+		ClaimingModeLimits limits = claimingModeInfoMap.get(mode).getLimits();
+		return limits == null ? 0 : limits.anchorLimit;
+	}
+
+	@Override
+	public int getAnchorRange(@Nonnull IClaimingModeAPI mode) {
+		ClaimingModeLimits limits = claimingModeInfoMap.get(mode).getLimits();
+		return limits == null ? 0 : limits.anchorRange;
 	}
 
 	public void setAlwaysUseLoadingValues(boolean alwaysUseLoadingValues) {
@@ -304,9 +334,18 @@ public final class ClientClaimsManager extends ClaimsManager<ClientPlayerClaimIn
 		this.partyOwnedClaims = partyOwnedClaims;
 	}
 
+	public void setAnchorBasedClaiming(boolean anchorBasedClaiming) {
+		this.anchorBasedClaiming = anchorBasedClaiming;
+	}
+
 	@Override
 	public boolean usingPartyOwnedClaims() {
 		return partyOwnedClaims;
+	}
+
+	@Override
+	public boolean usingAnchorBasedClaiming() {
+		return anchorBasedClaiming;
 	}
 
 	@Override
@@ -370,6 +409,7 @@ public final class ClientClaimsManager extends ClaimsManager<ClientPlayerClaimIn
 		maxClaimDistance = 0;
 		alwaysUseLoadingValues = false;
 		setPartyOwnedClaims(false);
+		setAnchorBasedClaiming(false);
 		setCurrentPartyOwner(null);
 		playerImpersonationInfo.reset();
 	}
@@ -387,6 +427,16 @@ public final class ClientClaimsManager extends ClaimsManager<ClientPlayerClaimIn
 	@Override
 	public void requestForceload(@Nonnull ResourceLocation dimension, int x, int z, boolean enable, @Nullable IClaimingModeAPI claimingModeAPI){
 		requestAreaForceload(dimension, x, z, x, z, enable, claimingModeAPI);
+	}
+
+	@Override
+	public void requestToAddAnchor(@Nonnull ResourceLocation dimension, int x, int z, @Nullable IClaimingModeAPI claimingMode) {
+		OpenPartiesAndClaims.INSTANCE.getPacketHandler().sendToServer(new ServerboundClaimActionRequestPacket(new ClaimActionRequest(ClaimingAction.ANCHOR, dimension, x, z, x, z, (ClaimingMode) claimingMode)));
+	}
+
+	@Override
+	public void requestToRemoveAnchor(@Nonnull ResourceLocation dimension, int x, int z, @Nullable IClaimingModeAPI claimingMode) {
+		OpenPartiesAndClaims.INSTANCE.getPacketHandler().sendToServer(new ServerboundClaimActionRequestPacket(new ClaimActionRequest(ClaimingAction.UNANCHOR, dimension, x, z, x, z, (ClaimingMode) claimingMode)));
 	}
 
 	@Override
@@ -498,6 +548,33 @@ public final class ClientClaimsManager extends ClaimsManager<ClientPlayerClaimIn
 		if(dimension != null && name == null)
 			name = rootConfig.getOption(PlayerConfigOptions.CLAIMS_NAME).getValue();
 		return name;
+	}
+
+	/**
+	 * [Team Claims] The opacity (0 - 100) a claim is drawn with on the maps: the claim's sub-claim opacity, else the
+	 * owner's main opacity, else 100 (not set, or a server without the opacity option).
+	 */
+	@Override
+	public int getOpacity(@Nullable IPlayerChunkClaimAPI claimState, @Nullable ResourceLocation dimension) {
+		if(!clientData.getPlayerConfigStorageManager().isClaimsOpacitySupported())
+			return ClaimColors.FULL_OPACITY;
+		if(claimUsesDimensionSubConfigs(claimState)) {
+			IPlayerConfigClientStorage<?> rootConfig = clientData.getPlayerConfigStorageManager()
+					.getGlobalConfigForClaimOwner(claimState == null ? null : claimState.getPlayerId());
+			Integer opacity = null;
+			if(dimension != null)
+				opacity = rootConfig.getEffectiveSubConfig(id2String.apply(dimension)).getOption(PlayerConfigOptions.CLAIMS_OPACITY).getValue();
+			if(opacity == null)
+				opacity = rootConfig.getOption(PlayerConfigOptions.CLAIMS_OPACITY).getValue();
+			return ClaimColors.effectiveOpacity(opacity);
+		}
+		if(claimState == null)
+			return ClaimColors.FULL_OPACITY;
+		ClientPlayerClaimInfo playerClaimInfo = getPlayerInfo(claimState.getPlayerId());
+		Integer subOpacity = playerClaimInfo.getClaimsOpacity(claimState.getSubConfigIndex());
+		if(subOpacity != null)
+			return ClaimColors.effectiveOpacity(subOpacity);
+		return ClaimColors.effectiveOpacity(playerClaimInfo.getClaimsOpacity(-1));
 	}
 
 	@Override

@@ -47,7 +47,13 @@ public class TeamClaimsServerConfig {
     public final ModConfigSpec.IntValue teamForceloadsBase;
     public final ModConfigSpec.IntValue teamForceloadsPerExtraMember;
     public final ModConfigSpec.IntValue overLimitGraceHours;
+    public final ModConfigSpec.BooleanValue overLimitEnforcement;
     public final ModConfigSpec.BooleanValue ftbTeamsSync;
+    public final ModConfigSpec.BooleanValue pvpDefaultEnabled;
+    public final ModConfigSpec.BooleanValue pvpToggleAllowed;
+    public final ModConfigSpec.IntValue pvpToggleCombatCooldownSeconds;
+    public final ModConfigSpec.BooleanValue partyMemberDamage;
+    public final ModConfigSpec.IntValue duelRequestTimeoutSeconds;
 
     private TeamClaimsServerConfig(ModConfigSpec.Builder builder) {
         builder.push("teamClaims");
@@ -132,6 +138,17 @@ public class TeamClaimsServerConfig {
                         0 = the excess is removed at the next check (at the latest a minute later).""")
                 .defineInRange("overLimitGraceHours", DEFAULT_OVER_LIMIT_GRACE_HOURS, 0, MAX_OVER_LIMIT_GRACE_HOURS);
 
+        overLimitEnforcement = builder
+                .comment("""
+                        Whether a team above its team claim or team forceload limit (e.g. after a member left) loses the excess
+                        when overLimitGraceHours are up. When false, the team keeps everything: no countdown starts, nothing is
+                        unclaimed or turned off by the limit, and there are no warnings or countdowns in chat, in /teamclaims info
+                        or on the party screen. The limits themselves stay: a team above them can make no new team claims or
+                        team forceloads until it is back within them. A countdown that is running when this is set to false is
+                        dropped at the next check; setting it to true again starts a fresh one for a team that is still above
+                        its limit.""")
+                .define("overLimitEnforcement", true);
+
         ftbTeamsSync = builder
                 .comment("""
                         Whether parties are kept in sync with FTB Teams when that mod is installed, so that players only manage
@@ -143,6 +160,38 @@ public class TeamClaimsServerConfig {
                         This is read once when the server starts: changing it needs a server restart.""")
                 .worldRestart()
                 .define("ftbTeamsSync", true);
+
+        pvpDefaultEnabled = builder
+                .comment("""
+                        Whether PvP is on for players who never switched it with /pvp on|off (and for everybody while
+                        pvpToggleAllowed is false, unless an admin set their switch with /pvp set).
+                        A player can only hurt another player (melee, projectiles, harmful potions, tamed pets) when both have
+                        PvP on, or when the two are in a duel (/pvp duel).""")
+                .define("pvpDefaultEnabled", true);
+
+        pvpToggleAllowed = builder
+                .comment("""
+                        Whether players may switch their own PvP on and off with /pvp on|off.
+                        When false, every player keeps the state an admin set with /pvp set <player> on|off, or pvpDefaultEnabled,
+                        and the join reminder about /pvp is not shown.""")
+                .define("pvpToggleAllowed", true);
+
+        pvpToggleCombatCooldownSeconds = builder
+                .comment("""
+                        How long (in seconds) after a player dealt or took PvP damage they cannot switch their PvP.
+                        0 = no wait.""")
+                .defineInRange("pvpToggleCombatCooldownSeconds", 10, 0, 3600);
+
+        partyMemberDamage = builder
+                .comment("""
+                        Whether members of the same party can hurt each other (still only when both have PvP on).
+                        When false, they can only hurt each other in a duel (/pvp duel). Allies are not affected.""")
+                .define("partyMemberDamage", false);
+
+        duelRequestTimeoutSeconds = builder
+                .comment("""
+                        How long (in seconds) a duel challenge (/pvp duel <player>) waits to be accepted before it expires.""")
+                .defineInRange("duelRequestTimeoutSeconds", 60, 1, 3600);
 
         builder.pop();
     }

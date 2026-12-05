@@ -1,12 +1,128 @@
 # Open Parties and Claims - Team Claims fork
 
 A fork of [Open Parties and Claims](https://github.com/thexaero/open-parties-and-claims)
-v0.31.6 by Xaero96, licensed under LGPL-3.0-only, adding a "Team Claims" layer on top
+v0.32.7 by Xaero96 (the `1.21` branch), licensed under LGPL-3.0-only, adding a "Team Claims" layer on top
 of the original party/claims system.
 
 Supported: Minecraft 1.21.1 on **Fabric** (Fabric Loader 0.14 or newer, Fabric API and Forge Config API Port) and on
 **NeoForge** (21.1.x). The mod id is still `openpartiesandclaims`, so it replaces the original mod; it cannot be
 installed next to it. Install it on the server and on every client. FTB Teams is optional (see "FTB Teams sync").
+
+## Updating from 1.6.x
+
+Version 1.7.0 adds a PvP switch per player and duels between members of the same party. It is still based on Open
+Parties and Claims 0.32.7. See "PvP switch and party duels".
+
+* **Behaviour change: members of the same party can no longer hurt each other** (melee, projectiles, harmful potions,
+  tamed pets), except in a duel. Set `partyMemberDamage = true` in `openpartiesandclaims-teamclaims-server.toml` to
+  allow it again (still only when both have PvP on). Allies are not affected.
+* **PvP is on for everybody by default** (`pvpDefaultEnabled = true`), so damage between players who are not in the same
+  party works as before until a player turns it off with `/pvp off` or the hub.
+* **New server options** `pvpDefaultEnabled`, `pvpToggleAllowed`, `pvpToggleCombatCooldownSeconds`, `partyMemberDamage`
+  and `duelRequestTimeoutSeconds`; they are added to the existing Team Claims server config at the next start.
+* **Update the server and every client together.** The network version (7001) is unchanged, but the server sends a new
+  packet (id 114) with the player's PvP state for the hub. Mixing 1.6.x and 1.7.0 was not tested.
+* The PvP switches are saved per world (saved data `opacteamclaims_pvp`). Going back to 1.6.x ignores them.
+
+## Updating from 1.5.0
+
+Version 1.6.0 adds a colour picker for the claim colour and a claim opacity. It is still based on Open Parties and Claims
+0.32.7. See "Claim colour and opacity".
+
+* **New player config option `claims.opacity`** (0 to 100 %, default 100 %), with the same main config, sub-config,
+  team and permission rules as `claims.color`. `claims.color`, its text field and the commands work as before; a colour
+  saved with 8 digits (for example `FFRRGGBB`) is kept as it is and drawn as in 1.5.0, at 100 %.
+* **Existing worlds:** on the first start with 1.6.0, `"claims.opacity"` is added once to the server config lists
+  `playerConfigurablePlayerConfigOptions` and `opConfigurablePlayerConfigOptions` (in `openpartiesandclaims-server.toml`)
+  wherever `"claims.color"` is in that list.
+* **New world with an existing server config:** a new world started with an `openpartiesandclaims-server.toml` from
+  1.5.0 (for example the one of an existing server or a modpack) does not get that change. Add `"claims.opacity"` by hand
+  to `playerConfigurablePlayerConfigOptions`, next to `"claims.color"` (and to `opConfigurablePlayerConfigOptions` if
+  `"claims.color"` is there). Otherwise players cannot change their opacity.
+* **The network version (7001) and the packets of 1.5.0 are unchanged;** the opacity is only sent where both sides have
+  1.6.0. A 1.5.0 client on a 1.6.0 server sees all claims and colours as before, at 100 %. A 1.6.0 client on a 1.5.0
+  server shows no opacity option, and all claims are drawn at 100 %. Update the server and the clients anyway: only
+  1.6.0 on both sides has the opacity.
+* **Xaero's maps:** the opacity is shown on Xaero's World Map 1.47.0 and Xaero's Minimap 26.6.0 (Fabric and NeoForge).
+  Other versions of these maps work as before but draw every claim at 100 %, and the log has one warning per such map.
+  Map editions with another mod id (for example Fair-Play Minimap) draw every claim at 100 % without a warning.
+* Going back to 1.5.0 was not tested with saved opacity values. Keep a backup of the world and the configs.
+
+## Updating from 1.4.0
+
+Version 1.5.0 makes the hub the single OPAC menu and adds entries and a button for Xaero's World Map (Fabric). It is still
+based on Open Parties and Claims 0.32.7. Everything new is on the client; nothing about the world or the network changed.
+
+* **No world or protocol change.** The network version (7001), the NeoForge protocol version (`1.11.0-teamclaims.1`) and
+  the packets are the same as in 1.4.0, and claims, parties, team files and configs load as they are. The server
+  defaults (OPAC's and the Team Claims server config) are unchanged, and existing configs keep their values. Update the
+  clients and the server anyway: only a 1.5.0 client has the new pages, entries and options.
+* **New client config.** The first start of a 1.5.0 client creates `config/openpartiesandclaims-teamclaims-client.toml`
+  (World Map button on or off and its place, the zoom the Claims map starts with). See "Client config"; it is also
+  editable on the Settings page of the hub.
+* **The old OPAC menu is replaced by the hub.** The OPAC menu key (apostrophe), **P** and the OPAC button of Xaero's World Map
+  all open the hub, and its pages hold what the old main menu and config menu had; the detailed config screens got
+  groups, a search box and a reset-to-default button. There are no new key bindings and nothing is lost from your key
+  settings. See "Hub (P)" and "Config screens".
+* **Claims map:** the Claims page shows the terrain, has three zoom steps, borders and a category for allies.
+* **Team page:** the convert radius button goes up to 16 (the server option `convertMaxRadius`, 4 by default, still
+  limits it).
+* **Fabric only:** with Xaero's World Map 1.47.0, the right-click menu of the map has **Claim as Team**, **Claim as
+  Private**, a switch for the claim mode and **Open claims menu**, and the map has a button with the claim mode and the
+  claims used. See "Xaero's World Map". NeoForge builds are the same without it.
+* **Going back to 1.4.0:** put the 1.4.0 jar back (the file of 1.4.0 on CurseForge, or build the tag `v1.4.0` of
+  the repository with `gradlew.bat :Fabric:build :NeoForge:build`). Because nothing changed in the world or the network,
+  no conversion is needed, and 1.4.0 ignores the client toml, which you can delete.
+* Coming from 1.3.0 or older? "Updating from 1.3.0" and the sections after it apply to you as well.
+
+## Updating from 1.3.0
+
+Version 1.4.0 adds the hub screen on the **P** key (see "Hub (P)"), an admin menu for server owners (see "Admin menu")
+and a per-team bonus for team claims and team forceloads. It is still based on Open Parties and Claims 0.32.7.
+
+* **Update the server and every client together.** The network version changed (7 to 7001, the fork's revision on top of
+  upstream's 7; the NeoForge protocol version is now `1.11.0-teamclaims.1`) and ten new packets (ids 104-113) belong to
+  the hub and the admin menu. A 1.3.0 client cannot join a 1.4.0 server and a 1.4.0 client cannot join a 1.3.0 server:
+  the login is refused.
+* **Existing worlds load as they are.** Nothing is unclaimed by the update. The team JSON files get the optional fields
+  `bonusClaims` and `bonusForceloads` only for teams that have a bonus; a file without them means a bonus of 0.
+* **The hub key is P.** The party screen (key **O**, "Open Party Menu") is now the Party tab of the hub, and the hub has
+  a new key binding, "Open Parties and Claims Hub", default **P**. A new binding means everybody gets P, also players
+  who had rebound or kept O; a rebinding of the old key is lost. P is also vanilla's "Social Interactions" key: while both
+  are on P, P opens the hub; rebind Social Interactions in Minecraft's Controls to use it.
+* **Fixed:** in the party screen the member rows no longer move when a rank changes (they were sorted by rank, so the
+  row you had just clicked jumped to another place). The rows are now ordered by owner, then name.
+* **Servers that do not use the new features see no change:** the Admin tab and `/teamclaims bonus` are only for
+  permission level 2 or the permission node `xaero.pac_admin_menu`, and a team without a bonus behaves as in 1.3.0.
+* Coming from 1.2.0 or older? "Updating from 1.2.0" and "Updating from 1.1.0" apply to you as well.
+
+## Updating from 1.2.0
+
+Version 1.3.0 is based on Open Parties and Claims 0.32.7 (1.2.0 was based on 0.31.6) and contains everything of
+upstream's changes in between. The reason for the update: Xaero's World Map 1.47.0 (and Xaero's Minimap 26.6.0) call
+OPAC API that upstream added in 0.32.x. With 1.2.0 installed, every right-click on the world map crashed the client with
+`NoSuchMethodError ... IClientClaimsManagerAPI.usingAnchorBasedClaiming()`. The new part of upstream is anchor-based
+claiming (see "Anchor-based claiming and team claims"); it is off by default.
+
+* **Update the server and every client together.** Upstream raised its network version (6 to 7; the NeoForge protocol
+  version went from 1.10.0 to 1.11.0), and the four packets of the party screen moved to new ids (50-53 to 100-103,
+  id 50 now belongs to upstream's anchors packet). A 1.2.0 client cannot join a 1.3.0 server and a 1.3.0 client cannot
+  join a 1.2.0 server.
+* **Existing worlds load as they are.** Claims, team claims, parties, player and team configs, the team config files
+  under `<world>/data/opacteamclaims/` and the saved data `opacteamclaims_data` are kept, and nothing is unclaimed by the
+  update. Upstream's claim files get an empty list of anchors the next time they are saved.
+* **Make a backup first.** Going back to 1.2.0 after 1.3.0 has run on a world is not supported.
+* **New server options.** The options of upstream's anchor-based claiming appear in OPAC's server config
+  (`openpartiesandclaims-server.toml`) with upstream's defaults, `anchorBasedClaiming` being `false`. The Team Claims
+  server config (`openpartiesandclaims-teamclaims-server.toml`) has one new option, `overLimitEnforcement`, which
+  defaults to `true` (the 1.2.0 behaviour); `false` lets a team above its limit keep everything, see "Over the limit".
+* **While `anchorBasedClaiming` is off and `overLimitEnforcement` is `true`, Team Claims behaves exactly as in 1.2.0:**
+  the separate budgets, the limits, the over-limit unclaim after the grace period, the FTB Teams sync, the party screen
+  and its key.
+* **If you turn anchors on,** claiming works differently for everybody, team claims included: read "Anchor-based
+  claiming and team claims" first.
+* Coming from 1.1.0 or older? "Updating from 1.1.0" applies to you as well, in particular the team claim limit of
+  single-member teams.
 
 ## Updating from 1.1.0
 
@@ -38,7 +154,7 @@ without players.
 take effect at the end of the same server tick, so even a member who joins and leaves again within a moment is not
 missed.
 
-**Going back to stock OPAC.** Team sub-configs are called `team_<name>`. Stock OPAC 0.31.6 only accepts sub-config ids
+**Going back to stock OPAC.** Team sub-configs are called `team_<name>`. Stock OPAC 0.32.7 only accepts sub-config ids
 of up to 16 characters (`PlayerConfig.isValidSubId`; this fork lifts that limit for `team_*` ids, up to 100), so a team
 sub-config fits only when the name takes at most 11 characters (an id made unique with a suffix is longer). Those keep working in stock as ordinary sub-configs.
 Stock does not load a longer one (`PlayerConfig.createSubConfig` refuses it, its file is silently left unused), and the
@@ -93,6 +209,12 @@ the defaults a team of 1 member has 0 team claims and 0 team forceloads, 2 membe
 4 members 550 and 14. A team at or above a limit can make no new team claims (or team forceloads); the message says
 which limit it is and, for a team that is too small, how many members it needs.
 
+**Team bonus (1.4.0).** A server admin can give one team extra team claims and extra team forceloads on top of that
+formula, in the admin menu (tab "Teams") or with `/teamclaims bonus`. The limit is then the formula plus the bonus, **also
+below `teamClaimsMinMembers`**: a team of one member with a bonus of 100 team claims has a limit of 100. The bonus is
+stored in the team JSON (`bonusClaims`, `bonusForceloads`; missing means 0). Lowering a bonus can put a team over its
+limit, and "Over the limit" then applies as it does when a member leaves.
+
 The claim counter of OPAC's claim UI and map shows the team's numbers while the team sub-config is the selected
 sub-claim, and the player's private numbers otherwise. `/teamclaims info` shows both, `/oclaims about` shows the private
 numbers. A team claim is still technically owned by the member who made it (OPAC's data stays compatible); mods that
@@ -126,6 +248,20 @@ forceload, and once a minute (which is how a changed config is noticed).
   with `/teamclaims convert topersonal` (they have to fit into the converting player's own limits), or, as the
   admin, raise the limits.
 
+**Keeping everything: `overLimitEnforcement = false`.** With this option off in the Team Claims server config (default
+`true`, everything above), a team above its limit simply keeps all its team claims and team forceloads:
+
+* No deadline starts and nothing is ever unclaimed or turned off because of the limit.
+* No warnings: no chat messages when a team goes over, no reminders, no message at login, and no countdown in
+  `/teamclaims info` or on the party screen. (Both still show the team claims and team forceloads against the limits,
+  for example `5 / 3`.)
+* **The limits themselves stay.** A team above them can still make no new team claims or team forceloads, with the same
+  message as before, until it is back within them. This only stops the removal and the warnings.
+* A deadline that is running when you switch the option off (or that is stored in the world) is dropped at the next
+  check, within a minute, without a message. Switch the option back on and a team that is still above its limit gets a
+  fresh deadline at the next check, the full `overLimitGraceHours` from then, as if it had just gone over.
+* The option applies right away, no restart needed.
+
 ## Disbanding a party
 
 When a party is removed (the owner disbands it with `/oparties destroy confirm` or the party screen, it expires, an
@@ -140,26 +276,289 @@ confirmation of the party screen says: the party will be deleted for all of its 
 claims of the members who made them as far as their own claim limit allows, the rest is unclaimed, and this cannot be
 undone.
 
+## Anchor-based claiming and team claims
+
+Anchor-based claiming is a feature of upstream OPAC (since 0.32). With the OPAC server option `anchorBasedClaiming`
+(default `false`) turned on, a player can only claim chunks within the range of one of their own **claiming anchors**.
+The anchors are per player and per dimension. Team Claims does not change that: there is no team pool of anchors, and a
+team claim is a claim of the member who makes it, so it obeys that member's anchors.
+
+| Option (OPAC server config) | Default | Meaning |
+| --- | --- | --- |
+| `anchorBasedClaiming` | `false` | Turns anchor-based claiming on. |
+| `maxPlayerClaimingAnchors` | `3` | Anchors a player can have in a dimension. |
+| `claimingAnchorRange` | `16` | Chunks in every direction from an anchor (a square) in which the player can claim. |
+| `claimingAnchorBonusPerPartyMember` / `claimingAnchorBonusForPartyOwner` | `0.1` / `0` | Extra anchors for party members, like the claim bonus options; they apply with `partyOwnedClaims`. |
+| `maxPlayerClaimingAnchorsPermission` / `claimingAnchorRangePermission` | permission nodes | Permission nodes that override the two values above (empty = never check permissions). |
+
+The player config has the options `claims.bonusAnchors` (extra anchors) and `claims.bonusAnchorRange` (extra range).
+Anchors are placed and removed with `/oclaims anchor [<x> <z>]` and `/oclaims unanchor [<x> <z>] confirm` (block
+coordinates, without them your own position; both also take `in <dimension>`), or with the anchor buttons of the OPAC
+menu. An anchor on a chunk that is not claimed yet makes it a **private** claim of the player first, which needs a free
+private claim; a chunk the player already owns (a team claim, too) just gets the anchor.
+
+With anchors on, for team claims:
+
+* **Making a team claim** needs an anchor of the member who makes it in range. An anchor of another member does not
+  count.
+* **Removing an anchor** unclaims the claims of the anchor's owner that are in its range and in no other anchor's
+  range. That includes the owner's team claims, whatever rank the team requires to unclaim. Claims of other members are
+  never touched.
+* **A chunk with an anchor cannot be unclaimed** by anybody, teammates included; the anchor has to be removed first.
+  Other team claims are unclaimed as before (every member, unless the team requires a higher rank).
+* **When a member leaves** (or is kicked), their team claims go to the party owner only where the owner has an anchor in
+  range or receives one with the claim. An anchor on a handed-over claim goes along when the owner has room for another
+  anchor in that dimension, an anchor range at least as large as the leaver's, and none of the claims the leaver keeps
+  depends on that anchor. Every other team claim stays a private claim of the leaver, with its anchor.
+* **Automatic unclaims skip chunks with an anchor:** when a team is over its limit after the grace period, and when a
+  party is removed and the former team claims do not fit into a member's private limit (the next older claim goes
+  instead). A team can therefore stay above its limit with claims that carry an anchor.
+
+The budgets, the limits and the rest of Team Claims are the same as with anchors off.
+
+## PvP switch and party duels
+
+Every player has a PvP switch (`/pvp on|off`, or the **PvP** button on the Overview page of the hub). Player A can hurt
+player B only when both have PvP on and, unless the server option `partyMemberDamage` is `true`, they are not in the same
+party. A running duel between the two overrides both rules for that pair. Allies are not affected by the party rule.
+
+* **What counts as player damage:** damage a player deals directly, or through a projectile they own (arrow, trident,
+  thrown potion, fireworks, ...), a lingering potion cloud or a tamed animal. Harmful potion effects are kept off a
+  protected player the same way; beneficial ones always apply. Damage to yourself, explosions (TNT, end crystals) and
+  lightning are never blocked. Only players are protected, never their pets.
+* **Default:** players who never used the switch have `pvpDefaultEnabled` (on by default). With `pvpToggleAllowed = false`
+  players cannot switch; everybody keeps `pvpDefaultEnabled` or what an admin set.
+* **Combat cooldown:** after dealing or taking damage from another player, you cannot switch your PvP for
+  `pvpToggleCombatCooldownSeconds` (10 by default; 0 = no wait). The hub button shows the seconds left.
+* **Join reminder:** while players may switch, every join shows a grey line with your PvP state and the clickable buttons
+  **[Turn PvP off]** (or **[Turn PvP on]**) and **[Dismiss]**. `/pvp dismiss` hides it for good.
+* **Duels:** `/pvp duel <player>` challenges an online member of your party (not while either of you is in a duel, one
+  open challenge at a time). The challenged player gets **[Accept]** and **[Decline]** in chat (or uses the Party page)
+  and has `duelRequestTimeoutSeconds` (60 by default) to answer; `/pvp duel cancel` withdraws it. While the duel runs,
+  the two can hurt each other whatever their switches and the party rule say. It ends when one of them dies, leaves the
+  server, is no longer in the same party as the other, runs `/pvp duel cancel`, or when the server stops.
+* **Admins** (permission level 2) set the switch of any player, also offline, with `/pvp set <player> on|off`; an online
+  player is told.
+
+The switches and the dismissed reminders are saved per world. All of `/pvp` and the PvP rules are inactive while
+`enabled` is `false` in the Team Claims server config.
+
+## Hub (P)
+
+The hub is the one OPAC menu: a screen with a **sidebar** on the left (an icon and a label per page) and one page at a
+time on the right. All of these open it:
+
+* the key **P** (the default; "Open Parties and Claims Hub" in Minecraft's Controls under the category "Open Parties and
+  Claims"),
+* OPAC's own menu key ("Open Parties and Claims Menu", the apostrophe key by default), which used to open the old main
+  menu,
+* the OPAC button of Xaero's World Map and the **Open claims menu** entry of the map's right-click menu (see "Xaero's
+  World Map"),
+* other mods, through the API call `openMainMenuScreen`.
+
+The old OPAC main menu and config menu screens are not shown any more; their functions are pages of the hub. The hub
+opens on the **Overview** the first time in a game session and afterwards on the page you used last (on the Overview if
+that page is not shown any more). Pressing P or the OPAC menu key again closes it while no text field has the focus.
+P is also vanilla's "Social Interactions" key: while both are on P, P opens the hub; rebind Social Interactions in
+Controls to use it. When the window is narrow (less than 360 pixels left for the page at the current GUI scale) the
+sidebar shows only the icons. On a server without the mod, or with parties or claims disabled, the parts of the pages
+that need it only say so.
+
+The pages, in the order of the sidebar: **Overview**, **Party**, **Claims**, **Team** (only while your party is a team),
+**Settings** and, only for admins, **Admin**.
+
+**Overview page.** Three blocks. *Party*: the party name and member count, and a button to the Party page. *Claims*: the
+**Claim as: Private / Team** button (see the Claims page) and the budget lines (your private claims and forceloads and,
+in a team, the team claims and forceloads against the limits). *This chunk*: the coordinates of your chunk, whether it
+is claimed, its owner and the claim name, and the buttons **Claim** (it unclaims when the chunk is already yours),
+**Forceload**, **Anchor** (only while the server has `anchorBasedClaiming` on) and **About** (the party information in
+chat). They send the same commands as the buttons of the old main menu.
+Below them, once the server sent your PvP state, the **PvP: On / Off** button sends `/pvp off` or `/pvp on`; it is
+disabled (the tooltip says why) while the server does not let players switch or during the combat cooldown, with the
+seconds left. Under it a line shows a running duel, your open challenge or the challenges you received.
+
+**Claims page.** A map of the chunks around you, for claiming without commands.
+
+* The map shows the **terrain** of the chunks your client has loaded, drawn like a vanilla map (height shading, water
+  depth), and the claims over it in their colours, with a border along the edge of every claim. Chunks that are not
+  loaded show a checkerboard with the claim colour only. The map follows by itself when the server sends a claim change.
+* **Zoom:** three steps (a chunk is drawn 6, 12 or 24 pixels wide; the middle one is the default) with the **-** and **+**
+  buttons or the mouse wheel over the map. The map shows as many chunks as fit at that step, up to 24 to each side of you.
+  The step the map starts with is a client option ("Map zoom"), see "Client config"; a step you pick yourself is kept
+  until the game closes.
+* Click a chunk, or drag a rectangle, to select it, then press **Claim**, **Unclaim**, **Forceload** or **Unforceload**.
+  The buttons send the same area requests as the claim UI of Xaero's World Map, so every OPAC rule applies (limits,
+  anchors, team roles) and the server answers as usual. The four buttons are disabled while the selection is larger
+  than the OPAC server option `maxSingleClaimActionSize` (121 chunks by default); the page then names the limit. A right
+  click on the map or **Clear selection** deselects. The arrow keys move the map (Shift moves it further) and
+  **Centre** brings it back to your chunk.
+* A small mark in the top left corner of a chunk tells whose claim it is: white for your own private claims, yellow for
+  your team's claims, green for claims of other party members, pink for claims of an **ally** party and light blue for
+  server claims (expired claims are grey); the claims of other players have no mark. Forceloaded chunks carry a white
+  square in the bottom right corner and your own chunk a red outline. Hover a chunk for its coordinates, what kind of
+  claim it is, its owner, the claim name and the forceload state. A legend is shown next to the map.
+  The client knows the names of the allied parties but not their members, so a claim counts as an ally's when the party
+  that owns it has an allied party's name (or, for the claims of an ally's owner, that party's default name "<owner>'s
+  Party"); members of an ally who claim privately show as other players.
+* The **Claim as: Private / Team** button decides who owns what you claim: only you, or your team. It switches the
+  selected sub-claim (`claims.usedSub`, the main config or the team sub-config), and so it **also decides what Xaero's
+  World Map "Claim Selected" claims**. Without a team only Private is possible. It applies while you claim as a player;
+  players who may claim as a party or as the server get a dropdown for the claiming mode above it.
+* The budget lines show your private claims and forceloads and, in a team, the team claims and forceloads against the
+  limits.
+
+**Team page.** Your team at a glance: the team name and member count, the team budget (team claims and team forceloads
+against the limit, bonus included, a line with the bonus if the team has one, and the countdown while the team is over
+its limit), the lowest rank required to claim, unclaim and forceload (a click on the button picks the next rank; the
+party owner and admins can change them, everybody else sees them read-only), your own switch for the claim welcome
+messages, the claim colour and claims name of the team, the same Private / Team switch for claiming as the Claims page,
+a button to the protection and appearance settings of the team (read-only for everybody but the party owner and
+admins), and **To team** and **To personal** under "Convert claims around you", with a radius button and a confirmation.
+The radius button goes from 0 to 16 (a square of up to 33 x 33 chunks). The client does not know the server option
+`convertMaxRadius` (4 by default), so a bigger radius is offered but the server refuses it with a message: the option is
+the limit. The page does what `/teamclaims info`, `roles`, `territorymessages` and `convert` do, and the server checks
+everything as before.
+
+**Settings page.** What the old config menu had, in two columns: *My settings* (My Player Config, and Party Claims Config
+while you are in a party that owns claims) and *Server* (Default Player Config, Server Claims Config, Expired Claims
+Config, Wilderness Config, and for operators **Edit Config** of another player by name). Each button opens the detailed
+config screen of that config, see "Config screens". Below *My settings* is the block **Client options**: the options of
+the client config (map zoom and, with Xaero's World Map on Fabric, the World Map button), see "Client config".
+
+**Admin page.** Only with the permission described in "Admin menu".
+
+**Party page.** The party screen of 1.3.0, below.
+
+## Config screens
+
+The detailed player config screens (the ones the Settings page opens, and the player config of Xaero's World Map) are the
+same screens as before with three additions that make the long option lists easier to handle:
+
+* **Groups.** The options are sorted into groups by their id: Claims, Parties, General, and the protection options split
+  into Blocks, Block Triggers, Entities, Players, Portals and Teleporting, Item Use, Item Pickup, Spawning and Other. A
+  group header collapses and expands its options. A config with 12 options or fewer shows everything expanded; a longer
+  one starts with only its first group open. The state of the groups is kept per config type while the game runs. Options
+  that other mods add are grouped by the first part of their id.
+* **Search.** The search box under the list ("Search options...") filters the options: every word of the search has to be
+  in the option's name, its id or its tooltip, in any case. While a search is active the matching groups are open
+  whatever their state, and the headers do not collapse.
+* **Reset to default.** A button next to an option you may edit puts its default back; it only shows while the value
+  differs from the default. For a sub-config the default is "inherit from the main config" (the value is cleared); for the
+  main player config and the party claims config it is the value of the server's default player config; for every other
+  config it is the option's own default. A reset is saved like any other change.
+
+## Claim colour and opacity
+
+**Claim opacity.** The player config option `claims.opacity` (0 to 100 %, default 100 %) sets how strongly your claims
+are drawn: on the Claims page of the hub and on Xaero's World Map 1.47.0 and Xaero's Minimap 26.6.0. It applies to
+automatic colours too. At 0 % the claim is not drawn at all; its protection, name and tooltips stay as they are. A
+sub-config can have its own opacity or inherit the main config's. Other players see your claims with your opacity, and
+a change shows on the maps at once. Without a 1.6.0 server the option is not shown and claims are drawn at 100 %.
+
+**Colour picker.** The claim colour option of the config screens has a button with four coloured squares. It opens a
+picker with sliders for red, green and blue, for hue, saturation and lightness, and for the opacity (only where the
+server has the option), a hex field, and the old and new colour side by side on a checkerboard.
+
+* The hex field takes `RRGGBB`, or `AARRGGBB` where `AA` is the opacity (00 = 0 %, FF = 100 %). Without the opacity
+  option, 8 digits are refused.
+* **Automatic** picks the automatic colour (stored as 0); the preview shows the colour your claims really get when the
+  game knows it, otherwise "Auto". Black is stored as `010101`, because 0 means automatic. In a sub-config, a colour that
+  is inherited from the main config stays inherited until you change it; the reset button of the option goes back to
+  inherited.
+* **Done** saves only what changed, through the same checks as the option's text field, and says what the server did:
+  saved, refused (with the option), or no reply within about 5 seconds (then treated as not saved). Changes to another
+  player's config (operators) are sent but not confirmed by the server. When the config changes while the picker waits,
+  it says that the result is unknown. **Cancel** and **Escape** save nothing.
+* Options you may not change are read-only in the picker too. Tab moves between the controls; the arrow keys move a
+  slider by 1, with Shift by 10.
+* When an installed Xaero map draws claims at 100 % (another version than the ones above), the picker says so.
+* **Known limits:** when another answer of the server for the same option arrives at the same time (for example another
+  operator changes the same server claims config), the picker can show "refused" for a change that was saved; it never
+  shows "saved" for a change that was not. A party admin who is not the owner gets no answer when the server refuses a
+  change to the party claims config, so the picker shows "no reply" after about 5 seconds.
+
+## Xaero's World Map
+
+**Fabric only.** With Xaero's World Map installed on a Fabric client (tested with 1.47.0), Team Claims adds claiming
+entries to the map screen. World Map is not needed and not included: without it nothing of this exists, and on NeoForge
+the map screen is unchanged (use the Claim as button of the hub to switch between private and team claims there).
+
+**Right-click menu.** Select an area on the map as usual and right-click. Next to World Map's own entries (they are
+only added where World Map offers **Claim Selected** or **Unclaim Selected**, so on a server with the mod and with a
+selection) you get:
+
+* **Claim as Team** and **Claim as Private** (only next to **Claim Selected**, not on a selection that World Map shows
+  as claimed and offers **Unclaim Selected** for): claim the selection once, as the team or as yourself, whatever the
+  claim mode is. This is a *one-shot*: the claim mode (`claims.usedSub`, the same switch as **Claim as** in the hub) is
+  set to your choice, the claim request goes out, and the mode is put back to what it was. Nothing is changed if the
+  choice is the mode you are in. The request is the one **Claim Selected** sends (the same area, limited to the claim
+  distance unless you are in admin mode, and the same message for a large area), so every OPAC rule applies. They are
+  disabled while the claiming mode is not "player" (party or server claiming), and Claim as Team also while you have
+  no team.
+* **Switch to Team claiming** or **Switch to Private claiming** (it names the other mode, so it reads the opposite of
+  the mode you are in; it is also there on a selection with **Unclaim Selected**): switches the claim mode for good,
+  exactly like the **Claim as** button of the hub; it decides what **Claim Selected** claims from then on.
+* **Open claims menu** (also on a selection with **Unclaim Selected**): opens the hub on the page you used last. Back returns to the map.
+
+**Button on the map.** A button on the map screen shows the claim mode and what is used of its pool, for example
+**Claiming: Team 34/120** or **Claiming: Private 12/50**, and a click switches the mode like the entry above. The
+numbers are the private claims against your private limit, or the team claims against the team limit; the server sends
+them together with the team information, which the button asks for every five seconds while the map is open, so the
+numbers are missing for a moment after the map opens and the button is disabled when claiming as a team is not
+possible (it says why in a tooltip). It is hidden on a server without the mod. Its place and whether it is shown at all
+are options of the client config, see below. It is 150 pixels wide; the default place, top centre, is below the
+coordinates World Map writes there.
+
+**Known limitation.** The one-shot claim changes the claim mode first, and the server refuses that change when you are
+over a claim limit (and not an operator); the claim request is sent regardless. A one-shot claim then uses the mode you
+were in, not the one you picked (the server resends the old value, so the mode stays unchanged). If the entry claims the
+wrong kind of claim, switch the mode with the button or the hub first. A mode other than private or team (a third
+sub-config you made) is put back as Private after a one-shot.
+
+**If World Map changes.** The entries are added by a mixin into World Map's `SupportOpenPartiesAndClaims`
+(`addRightClickOptions`) and only applied when World Map is installed; the button is added to its map screen by name. If
+a World Map update changes either, the entries or the button are missing, and nothing crashes.
+
+## Client config
+
+The client options of Team Claims are in their own file, `openpartiesandclaims-teamclaims-client.toml`, in the `config/`
+folder of the game (next to the other configs; it is created at the first start of the client, on Fabric and on
+NeoForge, and it only exists on clients). You can edit it with a text editor, or in the game on the **Settings** page of
+the hub, in the block **Client options** below "My settings"; a change there is saved at once. The block shows the map
+zoom, and the two World Map options only on Fabric with Xaero's World Map installed. The button options are read when the
+map screen opens.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `worldMap.worldMapButton` | `true` | Whether the map screen of Xaero's World Map (Fabric only) shows the claim mode button. The entries of the right-click menu are not affected. Settings page: "World Map button". |
+| `worldMap.worldMapButtonPosition` | `TOP_CENTER` | Where the button sits: `TOP_LEFT`, `TOP_CENTER`, `TOP_RIGHT`, `BOTTOM_LEFT` or `BOTTOM_RIGHT`. Settings page: "Button position". |
+| `claimsMap.claimsMapZoom` | `1` (0..2) | The zoom step the map of the Claims page starts with: 0, 1 or 2 are chunks of 6, 12 or 24 pixels ("Small", "Medium", "Large" on the Settings page). It only decides the start: once you zoom the map in a game session, your step is kept until the game closes. Settings page: "Map zoom". |
+
+The client config has no effect on servers, and the server defaults (Team Claims server config, OPAC server config) are
+unchanged in 1.5.0.
+
 ## Party screen
 
-A screen for what used to be typed as `/oparties ...` commands. Open it with the key **O** (the default; the vanilla key
-for the social interactions screen is P) or with the **Party** button in the OPAC menu (the menu of the apostrophe key).
-The key is rebindable in Minecraft's Controls under the category "Open Parties and Claims" as "Open Party Menu", and
-pressing it again closes the screen while no text field has the focus. On a server without the mod, or with parties
-disabled, the screen only says so (and the button is greyed out or missing). Every action sends the same `/oparties` command a player would type, so the server's checks and
-messages are the same; the screen only offers the actions the player's rank allows.
+The Party page of the hub: what used to be typed as `/oparties ...` commands. Every action sends the same `/oparties` command a
+player would type, so the server's checks and messages are the same; the screen only offers the actions the player's
+rank allows.
 
 * **Without a party:** create a party (the name is optional; characters OPAC does not allow in a party name turn the
   box red), and a list of the invitations sent to you with **Accept** and **Decline**. The list is refreshed every couple
   of seconds while the screen is open.
-* **In a party:** the owner, the member and invitation counts, the rename box (owner), the members (owner first, then by
-  rank, then alphabetical) with a rank button that cycles through the ranks you may give, **Kick**, and **Make owner**
+* **In a party:** the owner, the member and invitation counts, the rename box (owner), the members (owner first, then alphabetical, a row keeps its place when its
+  rank changes) with a rank button that cycles through the ranks you may give, **Kick**, and **Make owner**
   (owner only, with a confirmation), the pending invitations with **Cancel**, an invite box with buttons for online
   players who are not in the party yet (inviting and kicking need the rank moderator or higher, changing ranks admin or
   higher), and **Leave party** or, for the owner, **Disband party** (both with a confirmation).
 * **Budget lines:** "Private claims / Forceloads" with your numbers, and for a team "Team claims / Forceloads" (the tooltip
   says what one more member adds to the limits). A team with fewer members than `teamClaimsMinMembers` gets a yellow
   hint instead, and a team over its limit a red line with the countdown to the removal.
+* **Duels:** each online member other than you has a **Duel** button (`/pvp duel <name>`, disabled while you are in a
+  duel or have challenged someone else). It turns into **Cancel request** for the member you challenged, **Accept** and
+  **Decline** for a member who challenged you, and **End duel** for your opponent (`/pvp duel cancel`, `/pvp duel
+  accept|decline <name>`). On a narrow page they get short labels; the tooltips say what they do. A line above the list
+  shows the duel state ("Dueling ...", "Challenged ...", "Duel request from ...").
 
 ## Commands
 
@@ -175,11 +574,20 @@ messages are the same; the screen only offers the actions the player's rank allo
 | `/teamclaims roles <claim\|unclaim\|forceload> <member\|claimer\|moderator\|admin\|owner>` | The party owner and admins | Sets the rank one of those actions requires. The other online members are told about the change. |
 | `/teamclaims convert toteam [radius]` | Everybody in a team | Turns your own claims in the square of chunks around the chunk you stand in (`radius` 0, the default, is only that chunk; at most `convertMaxRadius`) into team claims, keeping their forceload. See "Converting claims" below. |
 | `/teamclaims convert topersonal [radius]` | Everybody in a team | Turns your own team claims in that area back into personal claims of your selected sub-claim (the main config if that is the team sub-config), keeping their forceload. |
+| `/teamclaims bonus <team>` | Permission level 2 or the node `xaero.pac_admin_menu` | Shows the bonus team claims and bonus team forceloads of a team and its limits. `<team>` is the team name (in quotes if it has spaces) or the party id. |
+| `/teamclaims bonus <team> <claims\|forceloads> <n>` | Permission level 2 or the node `xaero.pac_admin_menu` | Sets the bonus team claims or team forceloads of a team. The limit is the formula plus the bonus, also below `teamClaimsMinMembers`. Lowering it can put the team over its limit. See "Claim budgets". |
 | `/teamclaims ftbsync status` | Permission level 2 | Whether the FTB Teams sync runs (and if not, why), how many parties are linked to an FTB Teams party and what is waiting to be synced (up to 10 entries). See "FTB Teams sync" below. Also works from the console. |
 | `/teamclaims ftbsync resync` | Permission level 2 | Runs the full reconciliation with FTB Teams right away and reports how many changes it made, how many parties are linked and how many entries are waiting. |
+| `/pvp` | Everybody | Shows whether your PvP is on and, if you are in one, your duel. See "PvP switch and party duels". |
+| `/pvp on`, `/pvp off` | Everybody (only while `pvpToggleAllowed` is `true`) | Turns your PvP on or off. Refused during the combat cooldown (`pvpToggleCombatCooldownSeconds` after you dealt or took damage from another player). |
+| `/pvp dismiss` | Everybody | Stops the PvP reminder shown when you join. |
+| `/pvp set <player> on|off` | Permission level 2 | Sets the PvP switch of a player (also offline); an online player is told. |
+| `/pvp duel <player>` | Everybody in a party | Challenges an online member of your party to a duel; the challenge expires after `duelRequestTimeoutSeconds`. One open challenge at a time, not while either of you is in a duel. |
+| `/pvp duel accept|decline <player>` | The challenged player | Accepts (the duel starts) or declines the challenge of that player. |
+| `/pvp duel cancel` | Everybody | Withdraws your challenge, or ends your running duel. |
 
-`info` and `list` only read, they change nothing. All of `/teamclaims` is unavailable while `enabled` is `false` in the
-Team Claims server config.
+`info` and `list` only read, they change nothing. All of `/teamclaims` and `/pvp` is unavailable while `enabled` is `false`
+in the Team Claims server config.
 
 ## Team roles
 
@@ -310,9 +718,62 @@ Fabric and NeoForge; a copy in `<world>/serverconfig/` overrides it for that wor
 | `teamForceloadsBase` | `10` (0..1000000) | The team forceload limit of a team with exactly `teamClaimsMinMembers` members. Same when it applies. |
 | `teamForceloadsPerExtraMember` | `2` (0..1000000) | Team forceloads added to the limit for every member beyond `teamClaimsMinMembers`. Same when it applies. |
 | `overLimitGraceHours` | `168` (0..8760) | How many real hours (also while the server is off) a team may stay above its team claim or team forceload limit before the newest team claims are unclaimed (or the newest team forceloads turned off). `0` removes the excess at the next check. A running countdown keeps its end time when this is changed; a new one uses the new value. See "Over the limit". |
+| `overLimitEnforcement` | `true` | Whether a team above its team claim or team forceload limit loses the excess when `overLimitGraceHours` are up. `false`: the team keeps everything, with no countdown and no warnings (chat, `/teamclaims info`, party screen); the limits still refuse new team claims and team forceloads. A running countdown is dropped at the next check; switching back to `true` starts a fresh one for a team that is still above its limit. Changes apply right away. See "Over the limit". |
 | `ftbTeamsSync` | `true` | Whether parties are kept in sync with FTB Teams when that mod is installed. Does nothing without FTB Teams. Read once at server start, so a change needs a restart. See "FTB Teams sync". |
+| `pvpDefaultEnabled` | `true` | Whether PvP is on for players who never switched it (and for everybody while `pvpToggleAllowed` is `false`, unless an admin set their switch with `/pvp set`). See "PvP switch and party duels". |
+| `pvpToggleAllowed` | `true` | Whether players may switch their own PvP with `/pvp on|off` (and the hub). When `false`, everybody keeps `pvpDefaultEnabled` or what an admin set, and the join reminder is not shown. |
+| `pvpToggleCombatCooldownSeconds` | `10` (0..3600) | How long after dealing or taking damage from another player a player cannot switch their PvP. `0` = no wait. |
+| `partyMemberDamage` | `false` | Whether members of the same party can hurt each other (still only when both have PvP on). When `false`, only in a duel. Allies are not affected. |
+| `duelRequestTimeoutSeconds` | `60` (1..3600) | How long a duel challenge waits to be accepted before it expires. |
 
 The private limits are not set here: they stay OPAC's own `maxPlayerClaims` and `maxPlayerClaimForceloads`.
+
+## Admin menu
+
+The **Admin** page of the hub (key **P**) lets server owners change settings without editing toml files or typing
+commands.
+
+**Who sees it.** Players with permission level 2 (operators) or the permission node `xaero.pac_admin_menu`, checked
+through the permission system OPAC is configured to use (`permissionSystem` in OPAC's server config, for example
+LuckPerms). Everybody else does not get the page, and the server checks every admin request on its own, so a modified
+client gets nothing: the request is ignored and logged (the first one of a player as a warning). `/teamclaims bonus`
+needs the same permission.
+
+**What can be edited.**
+
+* **OPAC server**: every number, on/off, choice and text option of `openpartiesandclaims-server.toml`.
+* **Team Claims**: the same for `openpartiesandclaims-teamclaims-server.toml`.
+* **Players**: click an online player, or type a name or a UUID and press **Look up**. Offline players work as far as
+  OPAC knows them. The tab shows their limits and what they use and edits their bonus claims, bonus forceloads, bonus
+  anchors and bonus anchor range (the player config options `claims.bonusChunkClaims`, `claims.bonusChunkForceloads`,
+  `claims.bonusAnchors` and `claims.bonusAnchorRange`). A bonus is a whole number from -1,000,000 to 1,000,000; a
+  negative one lowers the limit.
+* **Teams**: the teams with their member count and what they use of their limits, with a search box for the team name;
+  edit a team's bonus team claims and bonus team forceloads, each from 0 to 1,000,000 (see "Team bonus" below).
+
+In the two option sections the options can be searched: every word of the search has to be in the option's path, its
+readable name or its comment. Each option shows its current value; its tooltip has the path, the comment, the default,
+the range or the allowed values and the value the server runs with. The server checks the value against the config
+spec, writes it to the toml and answers with the new value or the reason it was refused.
+
+**List options stay toml-only.** The protection block, entity and item lists, the dimension lists and every other list
+option are not shown; edit them in the toml as before.
+
+**Live and restart-only options.** Options that are only read at server start carry a "restart" badge (an "R" in a
+narrow window). They are written to the toml file only: the running server keeps its current value until the next
+restart, and the tab shows "→ <value> after restart" under the option name until then. In the Team Claims config
+these are `enabled` and `ftbTeamsSync`; every other option of it applies at once, like a change in the toml file does.
+Every option of OPAC's own server config is marked "restart" in its definition, so a change there is saved and takes
+effect after the next start.
+
+**Log.** Every change is logged in the server log with the name of who made it, the option and the new value
+(`[TeamClaims] <name> set the ... server config option ...`), and so is every bonus change.
+
+**Team bonus.** `/teamclaims bonus <team>` shows the bonus and the limits of a team, `/teamclaims bonus <team> claims <n>`
+and `/teamclaims bonus <team> forceloads <n>` set the bonus team claims or team forceloads (0 to 1,000,000). `<team>` is the
+team name (in quotes if it has spaces) or the party id. The team limit is the formula of "Claim budgets" plus the bonus,
+also below `teamClaimsMinMembers`. Lowering a bonus can put a team over its limit; the over-limit deadline of "Over the
+limit" then starts as if a member had left. The admin menu and the command do the same.
 
 ## Territory messages
 
@@ -359,26 +820,30 @@ Before the server actually boots you must, one time:
 
 `start-all.bat` does not create or edit either file for you; it only prints a reminder.
 
-**Automated tests.** Four Gradle runs start a headless server with the mod and run the Team Claims `@GameTest` tests.
-None of them needs an EULA, each starts with a fresh world, and each task fails unless its log contains
-`All N required tests passed`:
+**Automated tests.** Six Gradle runs start a headless server with the mod and run the Team Claims `@GameTest` tests.
+None of them needs an EULA, and each task fails unless its log contains `All N required tests passed`. The first four
+start with a fresh world, the last two on a copy of the world data of a 1.2.0 server:
 
 | Run | FTB Teams | Tests | Log |
 | --- | --- | --- | --- |
-| `gradlew.bat :Fabric:runBootTest --console=plain` | not installed | 77 | `run-boottest/logs/latest.log` |
-| `gradlew.bat :NeoForge:runTeamClaimsGameTest --console=plain` | not installed | 77 | `NeoForge/runs/teamClaimsGameTest/logs/latest.log` |
-| `gradlew.bat :Fabric:runBootTestFtb --console=plain` | installed | 111 | `run-boottest-ftb/logs/latest.log` |
-| `gradlew.bat :NeoForge:runTeamClaimsGameTestFtb --console=plain` | installed | 111 | `NeoForge/runs/teamClaimsGameTestFtb/logs/latest.log` |
+| `gradlew.bat :Fabric:runBootTest --console=plain` | not installed | 210 | `run-boottest/logs/latest.log` |
+| `gradlew.bat :NeoForge:runTeamClaimsGameTest --console=plain` | not installed | 210 | `NeoForge/runs/teamClaimsGameTest/logs/latest.log` |
+| `gradlew.bat :Fabric:runBootTestFtb --console=plain` | installed | 244 | `run-boottest-ftb/logs/latest.log` |
+| `gradlew.bat :NeoForge:runTeamClaimsGameTestFtb --console=plain` | installed | 244 | `NeoForge/runs/teamClaimsGameTestFtb/logs/latest.log` |
+| `gradlew.bat :Fabric:runSaveCompatTest --console=plain` | not installed | 4 | `run-savecompat/logs/latest.log` |
+| `gradlew.bat :NeoForge:runSaveCompatGameTest --console=plain` | not installed | 4 | `NeoForge/runs/saveCompatGameTest/logs/latest.log` |
 
 The runs without FTB Teams have no FTB Teams, FTB Library or Architectury on their classpath, so they prove that the
 mod boots and that all of Team Claims works without FTB Teams (it is optional): the wiring smoke test (bridge handler,
 managers, `/teamclaims` and `/oparties` commands, team config dir), team sub-config creation and admin-only editing,
-the separate private and team budgets, the over-limit grace period and its removal, the disband rule, teammate
+the separate private and team budgets, the over-limit grace period and its removal (and `overLimitEnforcement` switched off and on), the disband rule, teammate
 unclaim/forceload, event-driven claim transfer on leave (party hooks queue membership events that are processed at the
 end of the tick), long and non-ASCII team names, hardening (quick join and leave, claim overhead after many changes,
 name validation, late joiners, corrupt team files, forceload tickets), the server config and the forceload grace
-period, territory messages, `info`/`list`, team roles, `convert`, and the packets of the party screen (invitations and
-budget numbers). The runs with FTB Teams (FTB Teams 2101.1.11, FTB Library and Architectury as test-only runtime
+period, territory messages, `info`/`list`, team roles, `convert`, the packets of the party screen (invitations and
+budget numbers), the hub logic, the config screen grouping, the World Map claiming logic, the Claims map, the admin menu (its permission, the config registry with live and restart-only
+writes, the player and team bonus) with its packets, and team claims together with OPAC's claiming anchors (`anchorBasedClaiming` switched on for the length of
+the test). The runs with FTB Teams (FTB Teams 2101.1.11, FTB Library and Architectury as test-only runtime
 mods) run the same tests plus the FTB Teams sync tests: every operation in both directions, the rank stability rule, no
 feedback loops, the first sync including conflicts, offline members, the saved link, the size limits, and the interplay
 with Team Claims. The tests run against offline UUID players, independently of each other, and clean up after themselves
@@ -390,7 +855,159 @@ On Fabric the tests run with Fabric API's gametest server (`-Dfabric-api.gametes
 loaded through the test-only `gametest` source set/mod (`NeoForge/src/gametest`, never shipped in the release jar).
 The FTB runs add the second test-only mod `gametestFtb` on each loader.
 
+**Linkage checker.** `tools/linkcheck/` is a single-file Java 21 tool without dependencies (not part of the Gradle
+build, not shipped). It checks that every `xaero.pac.*` class, method and field that other mods' jars reference (Xaero's
+World Map and Minimap, for example) exists in our built jar in a way the JVM can link, so a `NoSuchMethodError` crash like
+the one of 1.2.0 with World Map 1.47.0 is found without starting the game:
+`java tools/linkcheck/LinkCheck.java --provider <our jar> --consumer <other mod's jar>`. Its own self-test is
+`java tools/linkcheck/LinkCheckSelfTest.java`; see `tools/linkcheck/README.md`.
+
+**Automated two-player test (Fabric, dev only).** One command starts a dedicated Fabric server and two Fabric dev clients
+with Xaero's World Map, Player1 (op) and Player2, and drives them with a script: the P key with the default key bindings,
+party create, invite and accept, a click on a rank button, Claim and Unclaim on the Overview page, the grouped player
+config (collapse a group, search, change a value, reset it), in the Claims page claim, unclaim, the Private / Team switch,
+an oversize selection and the three zoom steps, the roles of the Team page, a live and a restart-only option of the Admin
+page, the team and the player bonus, a crafted admin request of the non-admin that must be rejected, on the World Map the
+Claiming button and the right-click entries (Claim as Team once, Claim as Private, the mode switch, Open claims menu; for
+Player2 Claim as Team against the team's claim role), and screenshots of every page at GUI scale 2 and 4. Each of the 73
+scripted assertions is checked against a snapshot of the server state, not only against what the screen shows; the report
+adds the runner's own checks (79 in all). The command is
+`pwsh -File tools/twoplayertest/Run-TwoPlayerTest.ps1`; options: `-DryRun` (prerequisites, world preparation, build and a check of
+the run tasks and of the result merge, without starting the server or a client), `-SkipBuild`, `-OutDir <folder>`.
+Exit code 0: every assertion passed; 1: one failed or a wait timed out; 2: none failed, but one was skipped; 3: the run
+could not start. An assertion that no client reported counts as failed. The current scenario has 55 assertions (46 of
+the two drivers, 9 of the run itself).
+
+Prerequisites: the `run-server/` setup from above (`eula=true`, `online-mode=false`) and an `ops.json` that makes Player1
+an op; port 25565 free. The test opens two game windows, so on a shared machine take the game lock first. The output goes
+to `build/twoPlayerTest/<timestamp>/`: `results.json` (one entry per assertion), `summary.md`, the screenshots and the logs.
+The headless self-check of the harness (no window, 6 gametests) is `gradlew.bat :Fabric:runTwoPlayerTestSelfCheck -PtwoPlayerTest`.
+All of it exists only with `-PtwoPlayerTest`; without the property there is no source set, run or task, and the jars are unchanged.
+
 ## Changelog
+
+### 1.7.0
+
+* **PvP switch:** every player can turn their PvP on or off with `/pvp on|off` or the **PvP** button on the Overview page
+  of the hub. A player can only hurt another player (melee, projectiles, harmful potions, tamed pets) when both have PvP
+  on. A combat cooldown (10 s by default) stops switching right after a fight, a join reminder has clickable buttons
+  to switch or dismiss it, and admins set any player's switch with `/pvp set <player> on|off`.
+* **Party block (behaviour change):** members of the same party can no longer hurt each other; the server option
+  `partyMemberDamage` turns that back on. Allies are not affected.
+* **Party duels:** `/pvp duel <player>` challenges a member of your party; accepting starts a duel in which the two can
+  hurt each other whatever their switches say. It ends on death, logout, leaving the party, `/pvp duel cancel` or
+  server stop. The Party page has **Duel**, **Cancel request**, **Accept** / **Decline** and **End duel** buttons and a
+  duel status line.
+* **Server config:** new options `pvpDefaultEnabled`, `pvpToggleAllowed`, `pvpToggleCombatCooldownSeconds`,
+  `partyMemberDamage` and `duelRequestTimeoutSeconds`. See "Updating from 1.6.x".
+* **Network:** a new packet (id 114) sends the player's PvP state to the hub; the network version (7001) is unchanged.
+  Update the server and every client together.
+* New gametests for the PvP rules, duels and commands, run on both loaders.
+
+### 1.6.1
+
+* **Stopped server let go:** when a world or server stops, the mod no longer keeps that server in memory until the next
+  world starts (singleplayer: after leaving a world). This happens after saving, on Fabric and NeoForge. Claims,
+  protection, configs and the maps are unchanged; no network version change (7001).
+* A new gametest for this, run on both loaders.
+
+### 1.6.0
+
+* **Claim opacity:** new player config option `claims.opacity` (0 to 100 %, default 100 %), with the same main config,
+  sub-config, team and permission rules as the claim colour. It is shown on the Claims page of the hub and on Xaero's
+  World Map 1.47.0 and Xaero's Minimap 26.6.0 (Fabric and NeoForge). At 0 % a claim is not drawn; protection, names and
+  tooltips stay. Other map versions work as before at 100 % and log a warning; map editions with another mod id show
+  100 % without a warning.
+* **Colour picker** for the claim colour, opened from the claim colour option of the config screens: RGB, HSL and
+  opacity sliders, a hex field (`RRGGBB` or `AARRGGBB`), old and new colour on a checkerboard, an Automatic button.
+  Done saves only what changed and shows what the server did; Cancel and Escape save nothing. See "Claim colour and
+  opacity", including its known limits.
+* **Server config:** existing worlds get `"claims.opacity"` added once next to `"claims.color"` in the lists of options
+  players and operators can change. A new world started with a server config from 1.5.0 needs it added by hand. See
+  "Updating from 1.5.0".
+* **No network version change** (7001). 1.5.0 and 1.6.0 clients and servers can be mixed; the opacity only works where
+  both sides have 1.6.0, and claims are drawn at 100 % otherwise.
+* New gametests for the opacity, the picker logic and the map support, run on both loaders.
+
+### 1.5.0
+
+* **One menu:** the hub is the only OPAC menu. P, OPAC's own menu key (apostrophe) and the OPAC button of Xaero's World Map
+  open it, and the old main menu and config menu screens are replaced. The hub has a sidebar with the pages **Overview**
+  (party, claims and the current chunk, with the buttons of the old main menu), **Party**, **Claims**, **Team**,
+  **Settings** (all detailed config screens, plus the client options) and **Admin**. See "Hub (P)".
+* **Detailed config screens:** the options are in collapsible groups, a search box filters them, and a button next to
+  an option resets it to its default. The API of the screens is unchanged. See "Config screens".
+* **Claims page map:** it shows the terrain of the loaded chunks under the claim colours, with borders, three zoom steps
+  (buttons and mouse wheel) and a category and legend entry for claims of allied parties.
+* **Xaero's World Map (Fabric only, tested with 1.47.0):** right-click entries **Claim as Team** and **Claim as Private**
+  (one-shot claims), a switch for the claim mode and **Open claims menu**; a button on the map screen with the claim mode
+  and the claims used. Known limitation: when the server refuses the change of the claim mode because the player is over a
+  claim limit, a one-shot claim uses the old mode. World Map is not included and not needed. See "Xaero's World Map".
+* **New client config** `openpartiesandclaims-teamclaims-client.toml`: the World Map button on or off and its place, and
+  the zoom the Claims map starts with. Editable on the Settings page. See "Client config".
+* **Team page:** the convert radius button goes up to 16; the server option `convertMaxRadius` still limits it.
+* **No protocol, save data or server default changed.** Existing worlds and configs load as they are, and 1.4.0 can be
+  put back (tag `v1.4.0`). See "Updating from 1.4.0".
+* New gametests for the config screen grouping, the World Map logic and the Claims map, run on both
+  loaders.
+
+### 1.4.0
+
+* **Hub screen on the P key** (new key binding "Open Parties and Claims Hub"; P is also vanilla's "Social Interactions"
+  key: while both are on P, P opens the hub, rebind Social Interactions to use it). Tabs **Party** (the party screen of 1.3.0), **Claims**, **Team** and **Admin**. See "Hub (P)".
+* **Claims tab:** a chunk grid around you in the claim colours; click or drag to select, then claim, unclaim, forceload
+  or unforceload; hover for owner, name and forceload state; budget lines; a **Claim as: Private / Team** button that
+  also decides what Xaero's World Map "Claim Selected" claims.
+* **Team tab:** team name, budget with bonus and the over-limit countdown, the roles for claim, unclaim and forceload,
+  your own territory-message switch, convert to team and to personal with a radius and a confirmation, the Private /
+  Team switch, and a button to the team's protection and appearance settings. The roles and the settings are editable
+  for the party owner and admins and read-only for everybody else; the server enforces it as before.
+* **Admin menu** for permission level 2 or the node `xaero.pac_admin_menu`: every scalar option of OPAC's server config
+  and of the Team Claims server config with search, a restart badge and the "after restart" value, the bonus claims,
+  forceloads, anchors and anchor range of players, and the bonus of teams. List options stay toml-only. Restart-only
+  options are written to the toml and take effect after a restart; the others apply at once. Every change is logged.
+  The server checks every request. See "Admin menu".
+* **Team bonus:** a per-team bonus of team claims and team forceloads on top of the formula, also below
+  `teamClaimsMinMembers`; new optional fields `bonusClaims` and `bonusForceloads` in the team JSON; the command
+  `/teamclaims bonus <team> [claims|forceloads <n>]`. Lowering a bonus can start the over-limit deadline.
+* **Fix:** the member rows of the party screen keep their place when a rank changes (they were sorted by rank, so the
+  clicked member moved to another row).
+* **Update the server and every client together:** the network version changed (7 to 7001, NeoForge protocol
+  1.11.0-teamclaims.1) and the hub and the admin menu use ten new packets (ids 104-113). A 1.3.0 client cannot join a
+  1.4.0 server and the other way round. Existing worlds load as they are. See "Updating from 1.3.0".
+* New automated gametests for the hub logic, the admin permission, the config registry (live and restart-only writes),
+  the team and player bonus and the new packets, run on both loaders.
+* Automated two-player client test of the hub (Fabric, development only, not shipped): a dedicated server and two game
+  clients driven by a script, with a report and screenshots. See "Development / testing".
+
+### 1.3.0
+
+* **Based on Open Parties and Claims 0.32.7** (upstream `1.21` branch, merged completely; 1.2.0 was based on 0.31.6).
+* **Fixes the crash with Xaero's World Map 1.47.0 and Xaero's Minimap 26.6.0.** Both call OPAC API added in 0.32.x; with
+  1.2.0 every right-click on the world map crashed the client with a `NoSuchMethodError`
+  (`IClientClaimsManagerAPI.usingAnchorBasedClaiming()`).
+* **Anchor-based claiming** from upstream: server option `anchorBasedClaiming` (default off), the options
+  `maxPlayerClaimingAnchors` (3), `claimingAnchorRange` (16), `claimingAnchorBonusPerPartyMember`,
+  `claimingAnchorBonusForPartyOwner` and two permission options, the player config options `claims.bonusAnchors` and
+  `claims.bonusAnchorRange`, the commands `/oclaims anchor` and `/oclaims unanchor`, and anchor buttons in the OPAC menu.
+  The other upstream changes since 0.31.6 are fixes and API additions for this feature.
+* **Team Claims with anchors:** anchors stay per player; a team claim has to be in range of an anchor of the member who
+  makes it; removing an anchor removes that player's claims in its range, team claims included, never other members';
+  nobody can unclaim a chunk with an anchor; a leaving member's team claims go to the party owner only where the owner
+  has (or receives) an anchor covering them; automatic unclaims (team over its limit, removed party) skip chunks with an
+  anchor. See "Anchor-based claiming and team claims". Nothing changes while `anchorBasedClaiming` is off.
+* **Update the server and every client together:** the network version changed (6 to 7, NeoForge protocol 1.10.0 to
+  1.11.0) and the party screen packets moved to ids 100-103. A 1.2.0 client cannot join a 1.3.0 server and the other way
+  round. Existing worlds load as they are; make a backup, going back to 1.2.0 is not supported. See "Updating from 1.2.0".
+* **New server option `overLimitEnforcement`** (Team Claims server config, default `true`, which is the behaviour of
+  1.2.0). Set to `false`, a team above its team claim or team forceload limit keeps everything: no deadline, nothing is
+  unclaimed or turned off, no warnings and no countdown in chat, `/teamclaims info` or the party screen. New team claims
+  and team forceloads above the limit are still refused. A running deadline is dropped when the option is switched off;
+  switching it back on starts a fresh one for a team that is still above its limit. See "Over the limit".
+* Linkage checker `tools/linkcheck/` (development only, not shipped): checks the `xaero.pac` references of other mods'
+  jars against the built jar.
+* 100 automated gametests (134 with FTB Teams installed), run on both loaders, including tests for team claims together
+  with anchors, plus 4 tests per loader that load the world data of a 1.2.0 server.
 
 ### 1.2.0
 

@@ -54,4 +54,10 @@ public class MixinServerPlayer implements IOpenPACServerPlayer {
 		ServerCore.postResourcesDrop((Entity)(Object)this);
 	}
 
+	//[Team Claims] a duelist's death ends the duel right away (before an immediate respawn replaces the player)
+	@Inject(method = "die", at = @At("HEAD"))
+	public void onDie(net.minecraft.world.damagesource.DamageSource source, CallbackInfo info) {
+		xaero.pac.teamclaims.pvp.PvpRules.onPlayerDeath((ServerPlayer)(Object)this);
+	}
+
 }

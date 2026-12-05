@@ -14,6 +14,8 @@ import xaero.pac.common.server.claims.TeamClaimsIntegration;
 import xaero.pac.teamclaims.config.TeamClaimsServerConfig;
 import xaero.pac.teamclaims.config.TeamConfigManager;
 import xaero.pac.teamclaims.ftbsync.FtbTeamsSync;
+import xaero.pac.teamclaims.pvp.PvpCommands;
+import xaero.pac.teamclaims.pvp.PvpManager;
 
 import javax.annotation.Nullable;
 import java.util.UUID;
@@ -49,6 +51,7 @@ public final class TeamClaimsCommon {
     private static volatile TeamClaimManager claimManager;
     private static volatile TeamForceLoadHandler forceLoadHandler;
     private static volatile TeamConfigManager teamConfigManager;
+    private static volatile PvpManager pvpManager;
     private static volatile MinecraftServer currentServer;
     @Nullable private static volatile FtbTeamsSync ftbTeamsSync;
     /** Why there is no {@link #ftbTeamsSync} on a server where Team Claims is active, as a message key. */
@@ -80,6 +83,7 @@ public final class TeamClaimsCommon {
         forceLoadHandler = new TeamForceLoadHandler(server);
         claimManager = new TeamClaimManager(server, forceLoadHandler);
         teamConfigManager = new TeamConfigManager(server);
+        pvpManager = new PvpManager(server);
 
         context.getClaimsManagerTrackerAPI().register(claimManager);
         // Team roles for unclaiming and forceloading team claims. The listener manager belongs to this server's claims
@@ -106,6 +110,8 @@ public final class TeamClaimsCommon {
         if (cm != null) cm.onServerStarted();
         FtbTeamsSync sync = ftbTeamsSync;
         if (sync != null) sync.onServerStarted();
+        PvpManager pvp = pvpManager;
+        if (pvp != null) pvp.onServerStarted();
     }
 
     /**
@@ -126,6 +132,8 @@ public final class TeamClaimsCommon {
         }
         if (cm != null) cm.tick();
         if (tcm != null) tcm.tick();
+        PvpManager pvp = pvpManager;
+        if (pvp != null) pvp.tick();
     }
 
     public static void onServerStopping(MinecraftServer server) {
@@ -133,6 +141,9 @@ public final class TeamClaimsCommon {
         if (tcm != null) tcm.processPendingEvents();
         FtbTeamsSync sync = ftbTeamsSync;
         if (sync != null) sync.shutdown();
+        PvpManager pvp = pvpManager;
+        if (pvp != null) pvp.onServerStopping();
+        pvpManager = null;
         ftbTeamsSync = null;
         TeamForceLoadHandler flh = forceLoadHandler;
         if (flh != null) flh.onServerStopping();
@@ -166,6 +177,10 @@ public final class TeamClaimsCommon {
             if (cm != null) {
                 cm.onPlayerLogin(sp);
             }
+            PvpManager pvp = pvpManager;
+            if (pvp != null) {
+                pvp.onPlayerLogin(sp);
+            }
         }));
     }
 
@@ -173,6 +188,10 @@ public final class TeamClaimsCommon {
         TeamClaimManager cm = claimManager;
         if (cm != null && player != null) {
             cm.onPlayerLogout(player);
+        }
+        PvpManager pvp = pvpManager;
+        if (pvp != null && player != null) {
+            pvp.onPlayerLoggedOut(player);
         }
     }
 
@@ -183,6 +202,7 @@ public final class TeamClaimsCommon {
     public static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher,
             CommandBuildContext registryAccess, Commands.CommandSelection environment) {
         TeamClaimsCommands.onRegisterCommands(dispatcher, registryAccess, environment);
+        PvpCommands.register(dispatcher);
     }
 
     // ==================== Accessors ====================
@@ -196,6 +216,7 @@ public final class TeamClaimsCommon {
     public static TeamClaimManager getClaimManager() { return claimManager; }
     public static TeamForceLoadHandler getForceLoadHandler() { return forceLoadHandler; }
     public static TeamConfigManager getTeamConfigManager() { return teamConfigManager; }
+    @Nullable public static PvpManager getPvpManager() { return pvpManager; }
     @Nullable public static MinecraftServer getServer() { return currentServer; }
 
     /** The FTB Teams sync of the current server, null when it does not run (see {@link #getFtbTeamsSyncOffReason()}). */

@@ -70,6 +70,14 @@ public class PlayerConfigOptions {
 	 */
 	public static final IPlayerConfigOptionSpecAPI<Integer> BONUS_CHUNK_FORCELOADS;
 	/**
+	 * The bonus claiming anchors on top of the normal limit.
+	 */
+	public static final IPlayerConfigOptionSpecAPI<Integer> BONUS_CLAIMING_ANCHORS;
+	/**
+	 * The bonus claiming anchor range on top of the normal range.
+	 */
+	public static final IPlayerConfigOptionSpecAPI<Integer> BONUS_CLAIMING_ANCHOR_RANGE;
+	/**
 	 * The display name of the player's claimed chunks.
 	 */
 	public static final IPlayerConfigOptionSpecAPI<String> CLAIMS_NAME;
@@ -77,6 +85,11 @@ public class PlayerConfigOptions {
 	 * The display color of the player's claimed chunks.
 	 */
 	public static final IPlayerConfigOptionSpecAPI<Integer> CLAIMS_COLOR;
+	/**
+	 * [Team Claims] The opacity of the player's claimed chunks on the maps, 0 to 100 %. Separate from
+	 * {@link #CLAIMS_COLOR}, whose value and meaning are unchanged.
+	 */
+	public static final IPlayerConfigOptionSpecAPI<Integer> CLAIMS_OPACITY;
 	/**
 	 * The option used to store player groups. Can't be used directly, isn't up-to-date with effective player groups.
 	 */
@@ -456,6 +469,16 @@ public class PlayerConfigOptions {
 				.setServerChangeHandler(PlayerConfigCommonChangeHandlers::handleClaimsProperty)
 				.setAffectsClaimsVisually(true)
 				.build(allOptions);
+		CLAIMS_OPACITY = PlayerConfigRangedOptionSpec.Builder.begin(PlayerConfigOptionValueTypes.INTEGER)
+				.setId(PlayerConfig.PLAYER_CONFIG_ROOT_DOT + "claims.opacity")
+				.setDefaultValue(100)
+				.setMinValue(0)
+				.setMaxValue(100)
+				.setComment("The opacity of your claims on the maps, from 0 to 100 percent. 100 is fully opaque, 0 hides the claim drawing (the claim itself stays).")
+				.setCategory(PlayerConfigOptionCategory.GENERAL_CLAIMS)
+				.setServerChangeHandler(PlayerConfigCommonChangeHandlers::handleClaimsProperty)
+				.setAffectsClaimsVisually(true)
+				.build(allOptions);
 		PARTY_NAME = PlayerConfigStringOptionSpec.Builder.begin()
 				.setConfigTypeFilter(t -> t == PlayerConfigType.PLAYER || t == PlayerConfigType.DEFAULT_PLAYER)
 				.setId(PlayerConfig.PLAYER_CONFIG_ROOT_DOT + "parties.name")
@@ -555,6 +578,32 @@ public class PlayerConfigOptions {
 				.setCategory(PlayerConfigOptionCategory.GENERAL_CLAIMS)
 				.setOverridable(false)
 				.setServerChangeHandler(PlayerConfigCommonChangeHandlers::handleBonusForceloads)
+				.build(allOptions);
+		BONUS_CLAIMING_ANCHORS = PlayerConfigOptionSpec.FinalBuilder.begin(PlayerConfigOptionValueTypes.INTEGER)
+				.setConfigTypeFilter(
+						t -> t == PlayerConfigType.PLAYER || t == PlayerConfigType.DEFAULT_PLAYER ||
+								t == PlayerConfigType.PARTY_CLAIMS || t == PlayerConfigType.WILDERNESS
+				)
+				.setId(PlayerConfig.PLAYER_CONFIG_ROOT_DOT + "claims.bonusAnchors")
+				.setDefaultValue(0)
+				.setComment("The number of additional claiming anchors that you can make on top of the normal limit. " +
+						"The wilderness (sub-)config bonus gets added to (or subtracted from) every player.")
+				.setCategory(PlayerConfigOptionCategory.GENERAL_CLAIMS)
+				.setOnlyDimensionOverridable(true)
+				.setServerChangeHandler(PlayerConfigCommonChangeHandlers::handleAbstractBonusClaims)
+				.build(allOptions);
+		BONUS_CLAIMING_ANCHOR_RANGE = PlayerConfigOptionSpec.FinalBuilder.begin(PlayerConfigOptionValueTypes.INTEGER)
+				.setConfigTypeFilter(
+						t -> t == PlayerConfigType.PLAYER || t == PlayerConfigType.DEFAULT_PLAYER ||
+								t == PlayerConfigType.PARTY_CLAIMS || t == PlayerConfigType.WILDERNESS
+				)
+				.setId(PlayerConfig.PLAYER_CONFIG_ROOT_DOT + "claims.bonusAnchorRange")
+				.setDefaultValue(0)
+				.setComment("The additional range to add to (or subtract from) the base claiming anchor range at which player chunk claims " +
+						"could be made. The wilderness (sub-)config bonus gets added to (or subtracted from) every player.")
+				.setCategory(PlayerConfigOptionCategory.GENERAL_CLAIMS)
+				.setOnlyDimensionOverridable(true)
+				.setServerChangeHandler(PlayerConfigCommonChangeHandlers::handleAbstractBonusClaims)
 				.build(allOptions);
 		LAST_PERMISSION_VALUES = PlayerConfigOptionSpec.FinalBuilder
 				.begin(PlayerConfigOptionValueTypes.getListType(PlayerConfigOptionValueTypes.STRING))

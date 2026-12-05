@@ -90,4 +90,9 @@ public class TeamClaimsLogicTest implements FabricGameTest {
     public void teamForceloadTicketsAreBalanced(GameTestHelper helper) {
         TeamClaimsHardeningTestCases.teamForceloadTicketsAreBalanced(helper);
     }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void stoppedServerIsLetGo(GameTestHelper helper) {
+        TeamClaimsHardeningTestCases.stoppedServerIsLetGo(helper);
+    }
 }

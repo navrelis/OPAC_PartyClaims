@@ -19,8 +19,6 @@
 package xaero.pac.client.gui.party;
 
 import com.google.common.collect.Lists;
-import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -33,9 +31,14 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import xaero.pac.OpenPartiesAndClaims;
-import xaero.pac.client.controls.keybinding.IKeyBindingHelper;
 import xaero.pac.client.gui.MainMenu;
 import xaero.pac.client.gui.XPACScreen;
+import xaero.pac.client.gui.hub.HubTab;
+import xaero.pac.client.gui.hub.HubSidebar;
+import xaero.pac.client.gui.hub.HubTabs;
+import xaero.pac.client.gui.hub.PvpHubLogic;
+import xaero.pac.client.gui.hub.TeamInfoRefresh;
+import xaero.pac.client.teamclaims.pvp.ClientPvpState;
 import xaero.pac.common.parties.party.ReceivedPartyInvite;
 import xaero.pac.client.parties.party.IClientParty;
 import xaero.pac.client.parties.party.IClientPartyAllyInfo;
@@ -53,7 +56,6 @@ import xaero.pac.common.parties.party.IPartyPlayerInfo;
 import xaero.pac.common.parties.party.ally.IPartyAlly;
 import xaero.pac.common.parties.party.member.IPartyMember;
 import xaero.pac.common.parties.party.member.PartyMemberRank;
-import xaero.pac.common.platform.Services;
 import xaero.pac.common.server.player.config.PlayerConfigOptionSpec;
 import xaero.pac.common.server.player.config.api.PlayerConfigType;
 import xaero.pac.common.server.player.config.api.v2.PlayerConfigOptions;
@@ -90,8 +92,8 @@ public class PartyScreen extends XPACScreen implements PartyEntryList.Actions {
 	private static final int HEADER_GAP = 2;
 	private static final int MAX_LINES_PER_ENTRY = 2;
 	private static final int TOOLTIP_WIDTH = 200;
-	private static final int CONTENT_TOP = 14;
-	private static final int NO_PARTY_HEADER_TOP = 16;
+	private static final int CONTENT_TOP = HubSidebar.CONTENT_TOP;//[Team Claims] below the title of the hub page
+	private static final int NO_PARTY_HEADER_TOP = CONTENT_TOP + 2;
 	private static final int NO_PARTY_MAX_HEADER_LINES = 2;
 	private static final long MILLIS_PER_MINUTE = 60_000;
 	private static final long MINUTES_PER_HOUR = 60;
@@ -131,6 +133,7 @@ public class PartyScreen extends XPACScreen implements PartyEntryList.Actions {
 	private record HeaderLine(FormattedCharSequence text, int color, @Nullable Component tooltip) {
 	}
 
+	private HubSidebar sidebar;//[Team Claims]
 	private State state = State.NO_MOD;
 	private LayoutKey layoutKey;
 	private int contentWidth;
@@ -238,11 +241,11 @@ public class PartyScreen extends XPACScreen implements PartyEntryList.Actions {
 		return value == Integer.MAX_VALUE ? "∞" : String.valueOf(value);
 	}
 
-	private static Component formatBudget(int amount, int limit) {
+	public static Component formatBudget(int amount, int limit) {//[Team Claims] public for the Claims tab of the hub
 		return Component.literal(amount + " / " + formatLimit(limit)).withStyle(s -> s.withColor(VALUE_COLOR));
 	}
 
-	private static Component formatTimeLeft(long millis) {
+	public static Component formatTimeLeft(long millis) {//[Team Claims] public for the Claims tab of the hub
 		long minutes = Math.max(1, (millis + MILLIS_PER_MINUTE - 1) / MILLIS_PER_MINUTE);
 		if(minutes >= MINUTES_PER_DAY)
 			return Component.translatable("gui.xaero_pac_party_screen_time_days", minutes / MINUTES_PER_DAY, minutes % MINUTES_PER_DAY / MINUTES_PER_HOUR);
@@ -267,8 +270,12 @@ public class PartyScreen extends XPACScreen implements PartyEntryList.Actions {
 			return List.of();
 		IPartyMember local = state == State.IN_PARTY ? getLocalMember() : null;
 		List<HeaderLine> lines = new ArrayList<>();
-		if(state == State.IN_PARTY)
+		if(state == State.IN_PARTY) {
 			addHeaderLines(lines, getInfoComponent(), -1, null);
+			Component duelStatus = PvpHubLogic.getDuelStatus(ClientPvpState.INSTANCE);//[Team Claims]
+			if(duelStatus != null)
+				addHeaderLines(lines, duelStatus, HINT_COLOR, null);
+		}
 		IClientPartyStorage<?, ?, ?> partyStorage = getPartyStorage();
 		PartyBudgetData budget = partyStorage.getBudget();
 		if(budget != null && budget.available()) {
@@ -305,9 +312,12 @@ public class PartyScreen extends XPACScreen implements PartyEntryList.Actions {
 	@Override
 	protected void init() {
 		super.init();
+		sidebar = HubSidebar.create(minecraft, width, height, HubTab.PARTY, escape, parent);//[Team Claims] the party screen is the Party page of the hub
+		for(Button entry : sidebar.getEntries())
+			addRenderableWidget(entry);
 		state = computeState();
-		contentWidth = Math.min(width - 16, MAX_CONTENT_WIDTH);
-		contentLeft = (width - contentWidth) / 2;
+		contentWidth = Math.min(contentWidth(), MAX_CONTENT_WIDTH);
+		contentLeft = contentLeft() + (contentWidth() - contentWidth) / 2;
 		headerLines = computeHeaderLines(state);
 		layoutKey = computeLayoutKey(state, headerLines);
 		list = null;
@@ -334,13 +344,13 @@ public class PartyScreen extends XPACScreen implements PartyEntryList.Actions {
 	}
 
 	private void initMessageOnly() {
-		messageY = 40;
-		addBackButton(width / 2 - 100, height - 26, 200);
+		messageY = CONTENT_TOP + 26;
+		addCentredBackButton();
 	}
 
 	private void initNoParty() {
 		headerTop = NO_PARTY_HEADER_TOP;
-		createLabelY = headerLines.isEmpty() ? 18 : headerTop + headerLines.size() * HEADER_LINE_STEP + 3;
+		createLabelY = headerLines.isEmpty() ? CONTENT_TOP + 4 : headerTop + headerLines.size() * HEADER_LINE_STEP + 3;
 		int createButtonWidth = font.width(CREATE) + 20;
 		createBox = new EditBox(font, contentLeft, createLabelY + font.lineHeight + 3, contentWidth - createButtonWidth - ROW_GAP, BUTTON_HEIGHT, CREATE_NAME_HINT);
 		createBox.setMaxLength(PartyRules.getPartyNameMaxLength());
@@ -356,8 +366,9 @@ public class PartyScreen extends XPACScreen implements PartyEntryList.Actions {
 		invitesLabelY = createBox.getY() + BUTTON_HEIGHT + 9;
 		int listTop = invitesLabelY + font.lineHeight + 4;
 		int listBottom = height - 32;
-		list = addRenderableWidget(new PartyEntryList(minecraft, width, Math.max(PartyEntryList.ITEM_HEIGHT, listBottom - listTop), listTop, getListRowWidth(), this));
-		addBackButton(width / 2 - 100, height - 26, 200);
+		list = addRenderableWidget(new PartyEntryList(minecraft, contentWidth(), Math.max(PartyEntryList.ITEM_HEIGHT, listBottom - listTop), listTop, getListRowWidth(), this));
+		list.setX(contentLeft());
+		addCentredBackButton();
 	}
 
 	private int getListRowWidth() {
@@ -409,7 +420,8 @@ public class PartyScreen extends XPACScreen implements PartyEntryList.Actions {
 		}
 		int listTop = headerBottom + 1;
 		int listHeight = Math.max(PartyEntryList.ITEM_HEIGHT, getInPartyListBottom(canInvite) - listTop);
-		list = addRenderableWidget(new PartyEntryList(minecraft, width, listHeight, listTop, getListRowWidth(), this));
+		list = addRenderableWidget(new PartyEntryList(minecraft, contentWidth(), listHeight, listTop, getListRowWidth(), this));
+		list.setX(contentLeft());
 		int halfWidth = (contentWidth - ROW_GAP) / 2;
 		boolean isOwner = local != null && local.isOwner();
 		leaveOrDisbandButton = addRenderableWidget(Button.builder(isOwner ? DISBAND : LEAVE, b -> onLeaveOrDisbandButton())
@@ -427,6 +439,50 @@ public class PartyScreen extends XPACScreen implements PartyEntryList.Actions {
 
 	private void addBackButton(int x, int y, int buttonWidth) {
 		addRenderableWidget(Button.builder(BACK, b -> goBack()).bounds(x, y, buttonWidth, BUTTON_HEIGHT).build());
+	}
+
+	private void addCentredBackButton() {
+		int buttonWidth = Math.min(200, contentWidth());
+		addBackButton(getCentreX() - buttonWidth / 2, height - 26, buttonWidth);
+	}
+
+	/**
+	 * [Team Claims] Gets the X where the content area of the hub page starts, right of the sidebar. The widgets of the
+	 * screen are in a column of at most {@value #MAX_CONTENT_WIDTH} in the middle of it.
+	 */
+	protected int contentLeft() {
+		return sidebar.contentLeft();
+	}
+
+	/**
+	 * [Team Claims] Gets the width of the content area of the hub page.
+	 */
+	protected int contentWidth() {
+		return sidebar.contentWidth();
+	}
+
+	/**
+	 * [Team Claims] Gets the Y where the content area of the hub page starts, below its title.
+	 */
+	protected int contentTop() {
+		return sidebar.contentTop();
+	}
+
+	/**
+	 * [Team Claims] Gets the Y where the content area of the hub page ends.
+	 */
+	protected int contentBottom() {
+		return sidebar.contentBottom();
+	}
+
+	private int getCentreX() {
+		return contentLeft() + contentWidth() / 2;
+	}
+
+	@Override
+	public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partial) {
+		super.renderBackground(guiGraphics, mouseX, mouseY, partial);
+		sidebar.renderPanel(guiGraphics, minecraft, HubTab.PARTY.getLabel());//[Team Claims]
 	}
 
 	// ---- actions ----
@@ -509,6 +565,17 @@ public class PartyScreen extends XPACScreen implements PartyEntryList.Actions {
 	}
 
 	@Override
+	public void onDuelClicked(PartyRow.Member member, boolean accept) {//[Team Claims]
+		switch(member.duel()) {
+			case CHALLENGE -> PvpHubLogic.sendChallenge(minecraft, member.name());
+			case ANSWER -> PvpHubLogic.sendAnswer(minecraft, member.name(), accept);
+			case CANCEL_REQUEST, END -> PvpHubLogic.sendCancel(minecraft);
+			default -> {
+			}
+		}
+	}
+
+	@Override
 	public void onCancelInviteClicked(PartyRow.SentInvite invite) {
 		PartyScreenCommands.send(minecraft, PartyScreenCommands.kick(invite.name()));
 	}
@@ -536,6 +603,7 @@ public class PartyScreen extends XPACScreen implements PartyEntryList.Actions {
 		lastInvitesRequestTime = now;
 		invitesRequestCounter = 0;
 		OpenPartiesAndClaims.INSTANCE.getPacketHandler().sendToServer(new ServerboundPartyInvitesRequestPacket());
+		TeamInfoRefresh.request();//[Team Claims] keeps the Team tab of the hub up to date (the answer carries the budget as well)
 	}
 
 	private boolean isCreateAllowed() {
@@ -569,16 +637,16 @@ public class PartyScreen extends XPACScreen implements PartyEntryList.Actions {
 			return rows;
 		IPartyMember local = getLocalMember();
 		List<IPartyMember> members = new ArrayList<>(party.getTypedMemberInfoStream().toList());
-		members.sort(Comparator.comparing(IPartyMember::isOwner).reversed()
-				.thenComparing(Comparator.comparing((IPartyMember member) -> member.getRank().ordinal()).reversed())
-				.thenComparing(member -> member.getUsername().toLowerCase(Locale.ROOT)));
+		members.sort(PartyRules.MEMBER_ORDER);
 		for(IPartyMember member : members) {
 			boolean safeName = PartyRules.isSafePlayerName(member.getUsername());
 			boolean self = minecraft.player != null && member.getUUID().equals(minecraft.player.getUUID());
 			PartyMemberRank nextRank = local != null && safeName ? PartyRules.getNextRank(local, member) : null;
 			boolean canKick = local != null && safeName && PartyRules.canKick(local, member);
 			boolean canTransfer = local != null && safeName && PartyRules.canTransferOwnership(local, member);
-			rows.add(new PartyRow.Member(member.getUUID(), member.getUsername(), member.getRank(), member.isOwner(), self, nextRank, canKick, canTransfer));
+			boolean online = minecraft.getConnection() != null && minecraft.getConnection().getPlayerInfo(member.getUUID()) != null;
+			PvpHubLogic.DuelAction duel = PvpHubLogic.getDuelAction(ClientPvpState.INSTANCE, member.getUUID(), member.getUsername(), self, online);//[Team Claims]
+			rows.add(new PartyRow.Member(member.getUUID(), member.getUsername(), member.getRank(), member.isOwner(), self, nextRank, canKick, canTransfer, duel));
 		}
 		List<IPartyPlayerInfo> invites = new ArrayList<>(party.getTypedInvitedPlayersStream().toList());
 		if(!invites.isEmpty()) {
@@ -720,9 +788,9 @@ public class PartyScreen extends XPACScreen implements PartyEntryList.Actions {
 	protected void renderPreDropdown(GuiGraphics guiGraphics, int mouseX, int mouseY, float partial) {
 		super.renderPreDropdown(guiGraphics, mouseX, mouseY, partial);
 		switch(state) {
-			case NO_MOD -> guiGraphics.drawCenteredString(font, MainMenu.NO_HANDSHAKE, width / 2, messageY, 0xFFFF5555);
-			case NO_PARTIES -> guiGraphics.drawCenteredString(font, MainMenu.NO_PARTIES, width / 2, messageY, 0xFFAAAAAA);
-			case SYNCING -> guiGraphics.drawCenteredString(font, MainMenu.PARTY_SYNCING, width / 2, messageY, -1);
+			case NO_MOD -> guiGraphics.drawCenteredString(font, MainMenu.NO_HANDSHAKE, getCentreX(), messageY, 0xFFFF5555);
+			case NO_PARTIES -> guiGraphics.drawCenteredString(font, MainMenu.NO_PARTIES, getCentreX(), messageY, 0xFFAAAAAA);
+			case SYNCING -> guiGraphics.drawCenteredString(font, MainMenu.PARTY_SYNCING, getCentreX(), messageY, -1);
 			case NO_PARTY -> {
 				guiGraphics.drawString(font, CREATE_TITLE, contentLeft, createLabelY, -1);
 				guiGraphics.drawString(font, INVITES_TITLE, contentLeft, invitesLabelY, -1);
@@ -739,7 +807,7 @@ public class PartyScreen extends XPACScreen implements PartyEntryList.Actions {
 		if(renameBox == null) {
 			String partyName = font.plainSubstrByWidth(getCurrentPartyName(), Math.max(0, contentWidth - 60));
 			Component nameComponent = Component.translatable("gui.xaero_pac_ui_party_name", Component.literal(partyName).withStyle(s -> s.withColor(VALUE_COLOR)));
-			guiGraphics.drawCenteredString(font, nameComponent, width / 2, messageY, -1);
+			guiGraphics.drawCenteredString(font, nameComponent, getCentreX(), messageY, -1);
 		}
 	}
 
@@ -747,8 +815,8 @@ public class PartyScreen extends XPACScreen implements PartyEntryList.Actions {
 		Component hoveredTooltip = null;
 		int lineY = headerTop;
 		for(HeaderLine line : headerLines) {
-			guiGraphics.drawCenteredString(font, line.text(), width / 2, lineY, line.color());
-			if(line.tooltip() != null && mouseY >= lineY && mouseY < lineY + font.lineHeight && Math.abs(mouseX - width / 2) <= font.width(line.text()) / 2)
+			guiGraphics.drawCenteredString(font, line.text(), getCentreX(), lineY, line.color());
+			if(line.tooltip() != null && mouseY >= lineY && mouseY < lineY + font.lineHeight && Math.abs(mouseX - getCentreX()) <= font.width(line.text()) / 2)
 				hoveredTooltip = line.tooltip();
 			lineY += HEADER_LINE_STEP;
 		}
@@ -762,9 +830,7 @@ public class PartyScreen extends XPACScreen implements PartyEntryList.Actions {
 
 	@Override
 	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-		KeyMapping keyMapping = OpenPartiesAndClaims.INSTANCE.getClientDataInternal().getKeyBindings().openPartyMenu;
-		InputConstants.Key boundKey = Services.PLATFORM.getKeyBindingHelper().getBoundKey(keyMapping);
-		if(!isTextFieldFocused() && boundKey.getType() == InputConstants.Type.KEYSYM && keyCode == boundKey.getValue()) {
+		if(!isTextFieldFocused() && HubTabs.isCloseKey(keyCode)) {
 			onClose();
 			return true;
 		}
@@ -773,14 +839,19 @@ public class PartyScreen extends XPACScreen implements PartyEntryList.Actions {
 
 	@Override
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
-		KeyMapping keyMapping = OpenPartiesAndClaims.INSTANCE.getClientDataInternal().getKeyBindings().openPartyMenu;
-		IKeyBindingHelper keyBindingHelper = Services.PLATFORM.getKeyBindingHelper();
-		InputConstants.Key boundKey = keyBindingHelper.getBoundKey(keyMapping);
-		if(!isTextFieldFocused() && boundKey.getType() == InputConstants.Type.MOUSE && button == boundKey.getValue()) {
+		if(!isTextFieldFocused() && HubTabs.isCloseMouseButton(button)) {
 			onClose();
 			return true;
 		}
 		return super.mouseClicked(mouseX, mouseY, button);
+	}
+
+	/**
+	 * [Team Claims] The OPAC title is where the tab bar of the hub is.
+	 */
+	@Override
+	protected boolean isTitleShown() {
+		return false;
 	}
 
 	@Override

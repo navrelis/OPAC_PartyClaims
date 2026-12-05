@@ -126,6 +126,8 @@ public class ServerCore {
 	public static boolean canAddLivingEntityEffect(LivingEntity target, MobEffectInstance effect, @Nullable Entity source){
 		if(source == null)
 			return true;
+		if(!xaero.pac.teamclaims.pvp.PvpRules.canAddEffect(target, effect, source))//[Team Claims] PvP switch and party duels
+			return false;
 		IServerData<IServerClaimsManager<IPlayerChunkClaim, IServerPlayerClaimInfo<IPlayerDimensionClaims<IPlayerClaimPosList>>, IServerDimensionClaimsManager<IServerRegionClaims>>, IServerParty<IPartyMember, IPartyPlayerInfo, IPartyAlly>>
 				serverData = ServerData.from(source.getServer());
 		if(serverData == null)

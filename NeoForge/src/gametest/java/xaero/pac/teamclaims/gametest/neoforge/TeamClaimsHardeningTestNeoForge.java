@@ -52,4 +52,9 @@ public final class TeamClaimsHardeningTestNeoForge {
     public static void teamForceloadTicketsAreBalanced(GameTestHelper helper) {
         TeamClaimsHardeningTestCases.teamForceloadTicketsAreBalanced(helper);
     }
+
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void stoppedServerIsLetGo(GameTestHelper helper) {
+        TeamClaimsHardeningTestCases.stoppedServerIsLetGo(helper);
+    }
 }

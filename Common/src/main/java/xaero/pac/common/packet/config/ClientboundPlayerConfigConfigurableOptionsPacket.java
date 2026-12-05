@@ -33,14 +33,22 @@ public class ClientboundPlayerConfigConfigurableOptionsPacket {
 
 	private final List<String> playerConfigurableOptions;
 	private final List<String> opConfigurableOptions;
+	//[Team Claims] 1.6.0: the server has the claims opacity option; the extra key "co", which older clients don't read
+	private final boolean claimsOpacity;
 
 	public ClientboundPlayerConfigConfigurableOptionsPacket(
 			List<String> playerConfigurableOptions,
-			List<String> opConfigurableOptions
+			List<String> opConfigurableOptions,
+			boolean claimsOpacity
 	) {
 		super();
 		this.playerConfigurableOptions = playerConfigurableOptions;
 		this.opConfigurableOptions = opConfigurableOptions;
+		this.claimsOpacity = claimsOpacity;
+	}
+
+	public boolean supportsClaimsOpacity() {
+		return claimsOpacity;
 	}
 
 	public static class Codec implements BiConsumer<ClientboundPlayerConfigConfigurableOptionsPacket, FriendlyByteBuf>, Function<FriendlyByteBuf, ClientboundPlayerConfigConfigurableOptionsPacket> {
@@ -67,7 +75,7 @@ public class ClientboundPlayerConfigConfigurableOptionsPacket {
 						return null;
 					opConfigurableOptions.add(optionTag.getAsString());
 				}
-				return new ClientboundPlayerConfigConfigurableOptionsPacket(playerConfigurableOptions, opConfigurableOptions);
+				return new ClientboundPlayerConfigConfigurableOptionsPacket(playerConfigurableOptions, opConfigurableOptions, tag.getBoolean("co"));
 			} catch(Throwable t) {
 				OpenPartiesAndClaims.LOGGER.error("invalid packet ", t);
 				return null;
@@ -85,6 +93,8 @@ public class ClientboundPlayerConfigConfigurableOptionsPacket {
 			for (String option : t.opConfigurableOptions)
 				opConfigurableListTag.add(StringTag.valueOf(option));
 			tag.put("o", opConfigurableListTag);
+			if(t.claimsOpacity)
+				tag.putBoolean("co", true);
 			u.writeNbt(tag);
 		}
 
@@ -96,7 +106,7 @@ public class ClientboundPlayerConfigConfigurableOptionsPacket {
 		public void accept(ClientboundPlayerConfigConfigurableOptionsPacket t) {
 			if(t == null)
 				return;
-			OpenPartiesAndClaims.INSTANCE.getClientDataInternal().getPlayerConfigStorageManager().setConfigurableOptions(t.playerConfigurableOptions, t.opConfigurableOptions);
+			OpenPartiesAndClaims.INSTANCE.getClientDataInternal().getPlayerConfigStorageManager().setConfigurableOptions(t.playerConfigurableOptions, t.opConfigurableOptions, t.claimsOpacity);
 		}
 
 	}
@@ -104,7 +114,7 @@ public class ClientboundPlayerConfigConfigurableOptionsPacket {
 	public static ClientboundPlayerConfigConfigurableOptionsPacket fromServerConfig(){
 		List<String> playerConfigurableOptions = new ArrayList<>(ServerConfig.CONFIG.playerConfigurablePlayerConfigOptions.get());
 		List<String> opConfigurableOptions = new ArrayList<>(ServerConfig.CONFIG.opConfigurablePlayerConfigOptions.get());
-		return new ClientboundPlayerConfigConfigurableOptionsPacket(playerConfigurableOptions, opConfigurableOptions);
+		return new ClientboundPlayerConfigConfigurableOptionsPacket(playerConfigurableOptions, opConfigurableOptions, true);
 	}
 
 }

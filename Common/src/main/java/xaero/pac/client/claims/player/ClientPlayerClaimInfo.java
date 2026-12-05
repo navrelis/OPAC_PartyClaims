@@ -26,6 +26,7 @@ import xaero.pac.common.claims.player.PlayerClaimInfo;
 import xaero.pac.common.claims.player.PlayerDimensionClaims;
 
 import javax.annotation.Nullable;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.UUID;
@@ -37,10 +38,20 @@ public final class ClientPlayerClaimInfo extends PlayerClaimInfo<ClientPlayerCla
 	private boolean partyOwned;
 	private final Int2ObjectMap<ClientPlayerSubClaimInfo> subClaimInfo;
 	
-	public ClientPlayerClaimInfo(String username, UUID playerId, Map<ResourceLocation, PlayerDimensionClaims> claims,
-								 ClientPlayerClaimInfoManager manager, Int2ObjectMap<ClientPlayerSubClaimInfo> subClaimInfo) {
+	public ClientPlayerClaimInfo(
+			String username,
+			UUID playerId,
+			Map<ResourceLocation, PlayerDimensionClaims> claims,
+			ClientPlayerClaimInfoManager manager,
+			Int2ObjectMap<ClientPlayerSubClaimInfo> subClaimInfo
+	) {
 		super(username, playerId, claims, manager);
 		this.subClaimInfo = subClaimInfo;
+	}
+
+	@Override
+	protected PlayerDimensionClaims createDimension(ResourceLocation dimension) {
+		return new PlayerDimensionClaims(playerId, dimension, new HashMap<>(), new HashMap<>(), manager.getClaimsManager());
 	}
 
 	@Override
@@ -92,6 +103,22 @@ public final class ClientPlayerClaimInfo extends PlayerClaimInfo<ClientPlayerCla
 		if(sub == null)
 			return;
 		sub.setClaimsColor(color);
+	}
+
+	//[Team Claims] the claims opacity of a sub-claim (-1 = main), null when not set or not sent
+	@Nullable
+	public Integer getClaimsOpacity(int subConfigIndex) {
+		ClientPlayerSubClaimInfo sub = subClaimInfo.get(subConfigIndex);
+		if(sub == null)
+			return null;
+		return sub.getClaimsOpacity();
+	}
+
+	public void setClaimsOpacity(int subConfigIndex, Integer opacity){
+		ClientPlayerSubClaimInfo sub = subClaimInfo.get(subConfigIndex);
+		if(sub == null)
+			return;
+		sub.setClaimsOpacity(opacity);
 	}
 
 	public void setPartyName(Component partyName) {

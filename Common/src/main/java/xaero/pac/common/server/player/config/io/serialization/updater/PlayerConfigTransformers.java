@@ -22,6 +22,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Lists;
 import xaero.pac.common.server.player.config.io.serialization.updater.add.PlayerConfigConfigurableAdder;
+import xaero.pac.common.server.player.config.io.serialization.updater.add.ClaimsOpacityConfigurableAdder;
 import xaero.pac.common.server.player.config.io.serialization.updater.add.PlayerConfigOpConfigurableAdder;
 import xaero.pac.common.server.player.config.io.serialization.updater.rename.PlayerConfigOptionRenamer;
 import xaero.pac.common.server.player.config.io.serialization.updater.value.PlayerConfigValueChanger;
@@ -265,6 +266,14 @@ public class PlayerConfigTransformers {
 
 		transformers.add(//15
 				new PlayerConfigConfigurableAdder(ImmutableList.of("claims.protection.exceptions.reclaimable"))
+		);
+
+		transformers.add(//16
+				new PlayerConfigOpConfigurableAdder(ImmutableList.of("claims.bonusAnchors", "claims.bonusAnchorRange"))
+		);
+
+		transformers.add(//17 [Team Claims] 1.6.0: the claims opacity is configurable wherever the claims color is
+				new ClaimsOpacityConfigurableAdder()
 		);
 	}
 
