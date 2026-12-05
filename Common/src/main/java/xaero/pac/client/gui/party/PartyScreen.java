@@ -36,7 +36,9 @@ import xaero.pac.client.gui.XPACScreen;
 import xaero.pac.client.gui.hub.HubTab;
 import xaero.pac.client.gui.hub.HubSidebar;
 import xaero.pac.client.gui.hub.HubTabs;
+import xaero.pac.client.gui.hub.PvpHubLogic;
 import xaero.pac.client.gui.hub.TeamInfoRefresh;
+import xaero.pac.client.teamclaims.pvp.ClientPvpState;
 import xaero.pac.common.parties.party.ReceivedPartyInvite;
 import xaero.pac.client.parties.party.IClientParty;
 import xaero.pac.client.parties.party.IClientPartyAllyInfo;
@@ -268,8 +270,12 @@ public class PartyScreen extends XPACScreen implements PartyEntryList.Actions {
 			return List.of();
 		IPartyMember local = state == State.IN_PARTY ? getLocalMember() : null;
 		List<HeaderLine> lines = new ArrayList<>();
-		if(state == State.IN_PARTY)
+		if(state == State.IN_PARTY) {
 			addHeaderLines(lines, getInfoComponent(), -1, null);
+			Component duelStatus = PvpHubLogic.getDuelStatus(ClientPvpState.INSTANCE);//[Team Claims]
+			if(duelStatus != null)
+				addHeaderLines(lines, duelStatus, HINT_COLOR, null);
+		}
 		IClientPartyStorage<?, ?, ?> partyStorage = getPartyStorage();
 		PartyBudgetData budget = partyStorage.getBudget();
 		if(budget != null && budget.available()) {
@@ -559,6 +565,17 @@ public class PartyScreen extends XPACScreen implements PartyEntryList.Actions {
 	}
 
 	@Override
+	public void onDuelClicked(PartyRow.Member member, boolean accept) {//[Team Claims]
+		switch(member.duel()) {
+			case CHALLENGE -> PvpHubLogic.sendChallenge(minecraft, member.name());
+			case ANSWER -> PvpHubLogic.sendAnswer(minecraft, member.name(), accept);
+			case CANCEL_REQUEST, END -> PvpHubLogic.sendCancel(minecraft);
+			default -> {
+			}
+		}
+	}
+
+	@Override
 	public void onCancelInviteClicked(PartyRow.SentInvite invite) {
 		PartyScreenCommands.send(minecraft, PartyScreenCommands.kick(invite.name()));
 	}
@@ -627,7 +644,9 @@ public class PartyScreen extends XPACScreen implements PartyEntryList.Actions {
 			PartyMemberRank nextRank = local != null && safeName ? PartyRules.getNextRank(local, member) : null;
 			boolean canKick = local != null && safeName && PartyRules.canKick(local, member);
 			boolean canTransfer = local != null && safeName && PartyRules.canTransferOwnership(local, member);
-			rows.add(new PartyRow.Member(member.getUUID(), member.getUsername(), member.getRank(), member.isOwner(), self, nextRank, canKick, canTransfer));
+			boolean online = minecraft.getConnection() != null && minecraft.getConnection().getPlayerInfo(member.getUUID()) != null;
+			PvpHubLogic.DuelAction duel = PvpHubLogic.getDuelAction(ClientPvpState.INSTANCE, member.getUUID(), member.getUsername(), self, online);//[Team Claims]
+			rows.add(new PartyRow.Member(member.getUUID(), member.getUsername(), member.getRank(), member.isOwner(), self, nextRank, canKick, canTransfer, duel));
 		}
 		List<IPartyPlayerInfo> invites = new ArrayList<>(party.getTypedInvitedPlayersStream().toList());
 		if(!invites.isEmpty()) {
