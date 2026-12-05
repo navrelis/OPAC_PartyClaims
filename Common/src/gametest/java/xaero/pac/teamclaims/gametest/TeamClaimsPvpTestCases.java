@@ -30,7 +30,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import xaero.pac.OpenPartiesAndClaims;
 import xaero.pac.common.packet.PacketHandlerFull;
-import xaero.pac.common.packet.PacketType;
+import xaero.pac.common.packet.type.PacketType;
 import xaero.pac.common.packet.teamclaims.ClientboundPvpStatePacket;
 import xaero.pac.common.packet.teamclaims.ClientboundPvpStatePacket.PlayerRef;
 import xaero.pac.common.parties.party.member.PartyMemberRank;
