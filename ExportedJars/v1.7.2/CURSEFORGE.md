@@ -491,6 +491,7 @@ Team Claims fork by **Navrelis**. Licensed under the **GNU LGPL v3.0** (LGPL-3.0
 Please report issues with this build to the fork's issue tracker (https://github.com/navrelis/OPAC_PartyClaims/issues), not to Xaero.New in 1.7.2:
 - Claims admin mode (/oclaims admin-mode) has no restrictions now: it also wins over the nonally mode, the over-limit access block and other mods' access overrides, and skips the party/server claiming permission check. Claim limits, forceload limits and team budgets were already skipped.
 - Admin page of the hub: new Act as section with the admin mode button, a player name box with Act as (works for offline players the server knows) and Stop, and a line with who you are acting as.
+- Duels now override claim protection and scoreboard-team friendly fire between the two duelists; server.properties pvp=false still turns off all PvP.
 - New automated game tests on both loaders.
 
 No config, save or network change (7001).

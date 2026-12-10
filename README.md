@@ -915,6 +915,7 @@ All of it exists only with `-PtwoPlayerTest`; without the property there is no s
   area requests and while acting as another player.
 * **Act as section** on the Admin page of the hub: admin mode button, player name box with **Act as** (offline players
   known to the server work) and **Stop**, and a status line. English and German.
+* Duels now override claim protection and scoreboard-team friendly fire between the two duelists; server.properties pvp=false still turns off all PvP.
 * New gametests for admin mode access, a non-op using admin mode, acting as an offline player and the team budget,
   run on both loaders. No config, save or network change.
 
