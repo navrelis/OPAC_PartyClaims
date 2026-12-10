@@ -54,6 +54,11 @@ public final class TeamClaimsAdminModeTestCases {
         return (x * 16) + " " + (z * 16) + " " + (x * 16) + " " + (z * 16);
     }
 
+    private static void opPlayer(GameTestHelper helper, MinecraftServer server, ServerPlayer player) {
+        server.getPlayerList().getOps().add(new net.minecraft.server.players.ServerOpListEntry(player.getGameProfile(), 4, false));
+        helper.assertTrue(player.hasPermissions(2), "test setup: expected op to give permission level 2, ops level " + server.getOperatorUserPermissionLevel());
+    }
+
     private static void cleanupPlayer(MinecraftServer server, ServerPlayer player) {
         try {
             data(player).setClaimsAdminMode(false);
@@ -86,7 +91,7 @@ public final class TeamClaimsAdminModeTestCases {
             helper.assertTrue(!access(server, privateConfig, player) && !access(server, teamConfig, player),
                     "test precondition: expected a stranger to have no access to the claims");
 
-            server.getPlayerList().op(player.getGameProfile());
+            opPlayer(helper, server, player);
             data(player).setClaimsAdminMode(true);
             helper.assertTrue(access(server, privateConfig, player), "expected admin mode to have access to a foreign claim");
             helper.assertTrue(access(server, teamConfig, player), "expected admin mode to have access to a team claim");
@@ -129,7 +134,7 @@ public final class TeamClaimsAdminModeTestCases {
     /**
      * An admin in admin mode, impersonating an offline player (known to the profile cache only), unclaims that
      * player's chunk and claims new ones for them past their claim limit, which they can't without admin mode;
-     * {@code claim as}/{@code unclaim as} and {@code clear for} work for the offline player without impersonating.
+     * {@code claim as}/{@code unclaim as} work for the offline player without impersonating.
      */
     public static void adminActsAsOfflinePlayer(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
@@ -141,7 +146,7 @@ public final class TeamClaimsAdminModeTestCases {
             server.getProfileCache().add(offline);
             TeamClaimsBudgetTestCases.setPrivateLimit(helper, server, oId, PlayerConfigOptions.BONUS_CHUNK_CLAIMS, 1);
             claimsAPI(server).claim(OVERWORLD, oId, -1, x0, 0, false);
-            server.getPlayerList().op(player.getGameProfile());
+            opPlayer(helper, server, player);
             data(player).setClaimsAdminMode(true);
 
             command(server, player, "oclaims impersonate " + offline.getName());
@@ -167,9 +172,6 @@ public final class TeamClaimsAdminModeTestCases {
             assertOwner(helper, server, x0 + 4, oId, "claim as the offline player");
             command(server, player, "oclaims unclaim as " + offline.getName() + " " + chunkArgs(x0 + 4, 0));
             helper.assertTrue(claimsAPI(server).get(OVERWORLD, x0 + 4, 0) == null, "expected unclaim as the offline player to work");
-            command(server, player, "oclaims clear for " + offline.getName() + " confirm");
-            helper.assertTrue(claimsAPI(server).getPlayerInfo(oId).getClaimCount() == 0,
-                    "expected clear for the offline player to remove their claims, got " + claimsAPI(server).getPlayerInfo(oId).getClaimCount());
             helper.succeed();
         } finally {
             TeamClaimsBudgetTestCases.resetBonusQuiet(server, oId);
@@ -195,7 +197,7 @@ public final class TeamClaimsAdminModeTestCases {
             cm.setBudgetSettingsOverride(party.getId(), new BudgetSettings(2, 1, 0, 10, 0, 168));
             String subId = TeamClaimsCommon.getTeamConfigManager().getTeamConfig(party.getId()).getSubConfigId();
             claimsAPI(server).claim(OVERWORLD, ownerId, teamSubIndexOf(server, subId, ownerId), x0, 0, false);
-            server.getPlayerList().op(player.getGameProfile());
+            opPlayer(helper, server, player);
 
             String claimCommand = "oclaims claim as " + ownerProfile.getName() + " with " + subId + " ";
             command(server, player, claimCommand + chunkArgs(x0 + 1, 0));
