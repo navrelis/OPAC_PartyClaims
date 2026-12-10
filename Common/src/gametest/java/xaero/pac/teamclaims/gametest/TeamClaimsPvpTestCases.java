@@ -26,9 +26,14 @@ import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Scoreboard;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import xaero.pac.OpenPartiesAndClaims;
+import xaero.pac.common.event.CommonEvents;
 import xaero.pac.common.packet.PacketHandlerFull;
 import xaero.pac.common.packet.type.PacketType;
 import xaero.pac.common.packet.teamclaims.ClientboundPvpStatePacket;
@@ -41,6 +46,7 @@ import xaero.pac.teamclaims.pvp.PvpManager;
 import xaero.pac.teamclaims.pvp.PvpRules;
 import xaero.pac.teamclaims.pvp.PvpSavedData;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -651,6 +657,141 @@ public final class TeamClaimsPvpTestCases {
             } finally {
                 defaultConfig.tryToSet(option, oldException);
                 TeamClaimsLogicTestCases.unclaimQuiet(s.server, x, 0);
+            }
+        });
+    }
+
+    // ==================== Real damage paths ====================
+
+    /**
+     * Whether a real hurt call with the source takes health off the victim (vanilla checks, mixins and events included).
+     * The join protection ({@code ServerPlayer.spawnInvulnerableTime}) is cleared first: it counts down only while the
+     * connection ticks the player, which a mock player's doesn't (dev runs use Mojang names, so reflection finds it). The
+     * test server's default game mode makes players invulnerable, so that is cleared too.
+     */
+    private static boolean hurts(DamageSource source, ServerPlayer victim) {
+        victim.getAbilities().invulnerable = false;
+        try {
+            java.lang.reflect.Field spawnProtection = ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
+            spawnProtection.setAccessible(true);
+            spawnProtection.setInt(victim, 0);
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
+        victim.invulnerableTime = 0;
+        victim.setHealth(victim.getMaxHealth());
+        float health = victim.getHealth();
+        victim.hurt(source, 2f);
+        boolean hurt = victim.getHealth() < health;
+        victim.setHealth(victim.getMaxHealth());
+        return hurt;
+    }
+
+    private static DamageSource arrow(ServerPlayer attacker) {
+        Arrow arrow = new Arrow(EntityType.ARROW, attacker.serverLevel());
+        arrow.setOwner(attacker);
+        return attacker.damageSources().arrow(arrow, attacker);
+    }
+
+    /** Whether OPAC's attack check (the loaders' attack events, before any damage) cancels the attacker's melee attack. */
+    private static boolean attackCancelled(ServerPlayer attacker, ServerPlayer target) {
+        try {
+            Method method = CommonEvents.class.getDeclaredMethod("onEntityAttack", Player.class, Entity.class);
+            method.setAccessible(true);
+            return (Boolean) method.invoke(OpenPartiesAndClaims.INSTANCE.getCommonEvents(), attacker, target);
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /** With the server's own PvP setting on, the switch decides real melee and arrow damage both ways. */
+    public static void realDamageFollowsSwitch(GameTestHelper helper) {
+        Setup s = new Setup(helper, false, "PvpReA", "PvpReB");
+        boolean serverPvp = s.server.isPvpAllowed();
+        s.now(() -> {
+            try {
+                s.server.setPvpAllowed(true);
+                ServerPlayer a = s.p(0).player, b = s.p(1).player;
+                s.pvp.setPvp(a.getUUID(), true);
+                s.pvp.setPvp(b.getUUID(), true);
+                helper.assertTrue(hurts(melee(a), b) && hurts(melee(b), a), "expected melee damage with PvP on for both");
+                helper.assertTrue(hurts(arrow(a), b) && hurts(arrow(b), a), "expected arrow damage with PvP on for both");
+                s.pvp.setPvp(b.getUUID(), false);
+                helper.assertTrue(!hurts(melee(a), b) && !hurts(melee(b), a), "expected no melee damage with B's PvP off");
+                helper.assertTrue(!hurts(arrow(a), b) && !hurts(arrow(b), a), "expected no arrow damage with B's PvP off");
+            } finally {
+                s.server.setPvpAllowed(serverPvp);
+            }
+        });
+    }
+
+    /**
+     * A duel overrides OPAC's claim protection of players from players for the two duelists (attack check and damage);
+     * for everyone else the claim keeps protecting.
+     */
+    public static void duelOverridesClaimProtection(GameTestHelper helper) {
+        Setup s = new Setup(helper, true, "PvpDcA", "PvpDcB", "PvpDcC");
+        int x = 31010;
+        boolean serverPvp = s.server.isPvpAllowed();
+        var defaultConfig = TeamClaimsLogicTestCases.configManager(s.server).getDefaultConfig();
+        var option = xaero.pac.common.server.player.config.api.v2.PlayerConfigOptions.CLAIM_EXCEPTION_PLAYERS_BY_PLAYERS;
+        Boolean oldException = defaultConfig.getFromEffectiveConfig(option);
+        s.now(() -> {
+            try {
+                s.server.setPvpAllowed(true);
+                TestPlayer a = s.p(0), b = s.p(1), c = s.p(2);
+                for (TestPlayer p : s.players) s.pvp.setPvp(p.id(), true);
+                TeamClaimsLogicTestCases.claimsAPI(s.server).claim(TeamClaimsLogicTestCases.OVERWORLD, b.id(), 0, x, 0, false);
+                helper.assertTrue(defaultConfig.tryToSet(option, false) == xaero.pac.common.server.player.config.api.v2.IPlayerConfigAPI.SetResult.SUCCESS,
+                        "expected the default player config to take the option");
+                for (TestPlayer p : s.players) p.player.setPos(x * 16 + 8, 64, 8);
+                helper.assertTrue(attackCancelled(c.player, b.player) && !hurts(melee(c.player), b.player),
+                        "expected the claim to protect B from C outside a duel");
+                startDuel(s, a, b);
+                helper.assertTrue(!attackCancelled(a.player, b.player) && !attackCancelled(b.player, a.player),
+                        "expected the duel to pass the claim's attack check");
+                helper.assertTrue(hurts(melee(a.player), b.player) && hurts(melee(b.player), a.player)
+                        && hurts(arrow(a.player), b.player), "expected the duel to override the claim's player protection");
+                helper.assertTrue(attackCancelled(c.player, b.player) && !hurts(melee(c.player), b.player),
+                        "expected the claim to still protect B from C");
+            } finally {
+                s.server.setPvpAllowed(serverPvp);
+                defaultConfig.tryToSet(option, oldException);
+                TeamClaimsLogicTestCases.unclaimQuiet(s.server, x, 0);
+            }
+        });
+    }
+
+    /**
+     * A duel overrides a vanilla scoreboard team without friendly fire ({@code Player.canHarmPlayer}) for the two
+     * duelists; other team members still can't hurt each other.
+     */
+    public static void duelOverridesScoreboardTeam(GameTestHelper helper) {
+        Setup s = new Setup(helper, true, "PvpDtA", "PvpDtB", "PvpDtC");
+        boolean serverPvp = s.server.isPvpAllowed();
+        Scoreboard scoreboard = s.server.getScoreboard();
+        PlayerTeam team = scoreboard.addPlayerTeam("pvpfix_test");
+        s.now(() -> {
+            try {
+                s.server.setPvpAllowed(true);
+                team.setAllowFriendlyFire(false);
+                for (TestPlayer p : s.players) {
+                    scoreboard.addPlayerToTeam(p.player.getScoreboardName(), team);
+                    s.pvp.setPvp(p.id(), true);
+                }
+                TestPlayer a = s.p(0), b = s.p(1), c = s.p(2);
+                helper.assertTrue(!hurts(melee(a.player), c.player) && !hurts(arrow(a.player), c.player),
+                        "expected the team without friendly fire to block damage outside a duel");
+                startDuel(s, a, b);
+                helper.assertTrue(hurts(melee(a.player), b.player) && hurts(melee(b.player), a.player),
+                        "expected the duel to override the team's friendly fire for melee");
+                helper.assertTrue(hurts(arrow(a.player), b.player) && hurts(arrow(b.player), a.player),
+                        "expected the duel to override the team's friendly fire for arrows");
+                helper.assertTrue(!hurts(melee(a.player), c.player) && !hurts(melee(c.player), b.player),
+                        "expected the team to still block damage between the others");
+            } finally {
+                s.server.setPvpAllowed(serverPvp);
+                scoreboard.removePlayerTeam(team);
             }
         });
     }
