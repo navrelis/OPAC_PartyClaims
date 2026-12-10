@@ -137,7 +137,10 @@ public class ClaimsClaimCommands {
 				);
 				if(contextPlayerId == null)
 					return 0;
-				if(finalMode.getPermissionChecker() != null) {
+				// [Team Claims] claims admin mode has no restrictions, also not the claiming mode permission (party, server)
+				if(player != null)
+					serverData.getServerClaimsManager().getPermissionHandler().ensureAdminModeStatusPermission(player, playerData);
+				if(finalMode.getPermissionChecker() != null && (player == null || !playerData.isClaimsAdminMode())) {
 					ClaimResult.Type failureType = finalMode.getPermissionChecker().apply(contextPlayerId, serverData.getServerClaimsManager());
 					if(failureType != null) {
 						if(player != null && finalMode == playerData.getRawClaimingMode())

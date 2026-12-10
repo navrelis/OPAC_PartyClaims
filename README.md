@@ -8,6 +8,12 @@ Supported: Minecraft 1.21.1 on **Fabric** (Fabric Loader 0.14 or newer, Fabric A
 **NeoForge** (21.1.x). The mod id is still `openpartiesandclaims`, so it replaces the original mod; it cannot be
 installed next to it. Install it on the server and on every client. FTB Teams is optional (see "FTB Teams sync").
 
+## Updating from 1.7.x
+
+Version 1.7.2 changes only claims admin mode (`/oclaims admin-mode`) and adds an **Act as** section to the Admin page of
+the hub. No config, save or network change (7001); see "Claims admin mode". Updating from 1.7.0 or 1.7.1 needs nothing
+else; update the server and the clients together to get the new buttons.
+
 ## Updating from 1.6.x
 
 Version 1.7.0 adds a PvP switch per player and duels between members of the same party. It is still based on Open
@@ -728,6 +734,21 @@ Fabric and NeoForge; a copy in `<world>/serverconfig/` overrides it for that wor
 
 The private limits are not set here: they stay OPAC's own `maxPlayerClaims` and `maxPlayerClaimForceloads`.
 
+## Claims admin mode
+
+`/oclaims admin-mode` (permission level 2 or the node `xaero.pac_claims_admin_mode`) turns claims admin mode on or off. While it
+is on nothing restricts the player: protection (breaking, placing, interacting, containers, entities) is open in every
+claim, including team claims and claims of players over their limit, whatever the nonally mode, over-limit blocks or
+other mods' access overrides say; claim, unclaim, forceload and anchor actions from the commands, the hub, the claims
+map and the World Map ignore claim limits, forceload limits, anchor limits, team budgets and roles, the distance,
+"already claimed" and the claiming mode permission (party, server). This also holds while acting as another player.
+
+**Acting as a player.** `/oclaims impersonate <player>` makes the claim commands and the hub and map claim actions work
+as that player; the player may be offline if the server knows the name (its profile cache). `/oclaims impersonate` with
+no name stops it. `/oclaims claim as <player>`, `/oclaims unclaim as <player>`, `/oclaims transfer <player>` and
+`/oclaims clear for <player>` work for offline players without impersonating. The **Act as** section of the Admin page has
+the admin mode button, a name box with **Act as** and **Stop**, and a line with who you are acting as.
+
 ## Admin menu
 
 The **Admin** page of the hub (key **P**) lets server owners change settings without editing toml files or typing
@@ -885,6 +906,17 @@ The headless self-check of the harness (no window, 6 gametests) is `gradlew.bat 
 All of it exists only with `-PtwoPlayerTest`; without the property there is no source set, run or task, and the jars are unchanged.
 
 ## Changelog
+
+### 1.7.2
+
+* **Claims admin mode has no restrictions:** it now wins over the nonally mode, the over-limit access block and other mods'
+  access overrides, and skips the claiming mode permission check (party, server) of the claim commands and requests.
+  Claim limits, forceload limits and team budgets were already skipped; checked for commands, hub, claims map, World Map,
+  area requests and while acting as another player.
+* **Act as section** on the Admin page of the hub: admin mode button, player name box with **Act as** (offline players
+  known to the server work) and **Stop**, and a status line. English and German.
+* New gametests for admin mode access, a non-op using admin mode, acting as an offline player and the team budget,
+  run on both loaders. No config, save or network change.
 
 ### 1.7.0
 

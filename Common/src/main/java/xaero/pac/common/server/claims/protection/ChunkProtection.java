@@ -576,6 +576,15 @@ public class ChunkProtection
 			return true;
 		if(accessor != null && accessorId == null)
 			accessorId = accessor.getUUID();
+		// [Team Claims] claims admin mode has no restrictions: not even overrides, nonally mode or the over-limit block apply
+		if(accessor instanceof ServerPlayer adminPlayer){
+			ServerPlayerDataAPI adminPlayerData = ServerPlayerDataAPI.from(adminPlayer);
+			if(adminPlayerData.isClaimsAdminMode()){
+				claimsManager.getPermissionHandler().ensureAdminModeStatusPermission(adminPlayer, adminPlayerData);
+				if(adminPlayerData.isClaimsAdminMode())
+					return true;
+			}
+		}
 		if(accessorId != null) {
 			ChunkAccessOverride chunkAccessOverride = claimsManager.getChunkAccessOverriderManager().overrideChunkAccess(
 					dim, chunkX, chunkZ, claimConfig, accessor, accessorId, serverData.getServer()
