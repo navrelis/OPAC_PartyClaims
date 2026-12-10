@@ -64,3 +64,4 @@
 - 2026-11-12 v1.5: CurseForge Fabric plan marked Resolved by hand again (cfwidget slug 404 for forge-config-api-port/ftb-teams-fabric, confirmed by project id); approved by the owner in chat for this upload only.
 - 2026-12-05 v1.7: work on new branch feature/pvp from af5c93d9 (1.6.1, newest; fabric-port checkout is stale at 1.2.0).
 - 2026-12-05 Party members can't hurt each other except in an accepted duel (user picked duel option; this block is new behaviour, server config to turn it off).
+- 2026-12-10 v1.7.2: admin mode becomes one switch: either admin-mode command turns on both claims and parties admin mode (user expected /oparties admin-mode to lift claim protection); task to Sonnet since the cause is known.

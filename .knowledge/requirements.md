@@ -35,3 +35,8 @@ older: git history of this file.
 - Chat reminder (user): tell players on join that they can turn PvP off, with a clickable dismiss so it stops showing.
 - Release 1.7.0, both loaders, CurseForge project 1704256 as Release; Fabric slug-check override approved by the user in chat for this upload (2026-12-05).
 - Install the Fabric jar into the NytheriaDevelopment instance, old OPAC jar out (to `F:\Coding\NytheriaDevelopment\mods_backup\`).
+
+## 2026-12-10 v1.7.2 (user)
+- On their dedicated server, `/oparties admin-mode` on still leaves full claim restrictions (can't unclaim etc.). Cause found: that is the parties admin mode; claim bypass is `/oclaims admin-mode`.
+- Admin must be able to unclaim and reclaim as another player (online or offline) and have no restrictions in admin mode.
+- Defaults applied (user answered only Q1): Act-as-player picker on hub Admin page, no limits/budgets in admin mode, parties admin mode covers party management too, branch fix/admin-mode, 1.7.2, Nytheria instance, ask before CurseForge.
