@@ -37,4 +37,10 @@ public class MixinPlayer {
 			info.setReturnValue(false);
 	}
 
+	@Inject(at = @At("HEAD"), method = "canHarmPlayer", cancellable = true)
+	public void onCanHarmPlayer(Player other, CallbackInfoReturnable<Boolean> info){
+		if(xaero.pac.teamclaims.pvp.PvpRules.isDuel(other, (Player)(Object)this))//[Team Claims] a duel overrides team friendly fire between the two duelists
+			info.setReturnValue(true);
+	}
+
 }

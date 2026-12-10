@@ -1106,6 +1106,8 @@ public class ChunkProtection
 	public boolean onEntityInteraction(IServerData<CM, ?> serverData, Entity interactingEntityIndirect, Entity interactingEntity, Entity target, ItemStack heldItem, InteractionHand hand, boolean attack, boolean messages, boolean targetExceptions) {
 		if (!ServerConfig.CONFIG.claimsEnabled.get())
 			return false;
+		if (xaero.pac.teamclaims.pvp.PvpRules.isDuel(interactingEntityIndirect == null ? interactingEntity : interactingEntityIndirect, target))//[Team Claims] a duel overrides claim protection between the two duelists
+			return false;
 		Entity messageReceiver = !messages ? null : (interactingEntityIndirect == null ? interactingEntity : interactingEntityIndirect);
 		if (targetExceptions && !attack && completelyDisabledEntities.contains(target.getType())) {
 			if (hand != InteractionHand.OFF_HAND && messageReceiver instanceof ServerPlayer player)
