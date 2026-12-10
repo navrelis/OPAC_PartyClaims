@@ -65,3 +65,4 @@
 - 2026-12-05 v1.7: work on new branch feature/pvp from af5c93d9 (1.6.1, newest; fabric-port checkout is stale at 1.2.0).
 - 2026-12-05 Party members can't hurt each other except in an accepted duel (user picked duel option; this block is new behaviour, server config to turn it off).
 - 2026-12-10 v1.7.2: admin mode becomes one switch: either admin-mode command turns on both claims and parties admin mode (user expected /oparties admin-mode to lift claim protection); task to Sonnet since the cause is known.
+- 2026-12-10 v1.7.2: user dropped the one-switch fix (/oclaims admin-mode is enough); keep act-as-player + no limits in admin mode. First worker stopped, WIP discarded.
