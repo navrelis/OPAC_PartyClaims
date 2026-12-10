@@ -77,7 +77,9 @@ public class PlayerClaimActionRequestHandler {
 		boolean impersonating = claimType.canBeImpersonated() && playerData.getClaimsImpersonationInfo().getPlayerId() != null;
 		if(impersonating)
 			contextPlayerId = playerData.getClaimsImpersonationInfo().getPlayerId();
-		if(claimType.getPermissionChecker() != null){
+		// [Team Claims] claims admin mode has no restrictions, also not the claiming mode permission (party, server)
+		manager.getPermissionHandler().ensureAdminModeStatusPermission(player, playerData);
+		if(claimType.getPermissionChecker() != null && !playerData.isClaimsAdminMode()){
 			ClaimResult.Type failureType = claimType.getPermissionChecker().apply(contextPlayerId, manager);
 			if(failureType != null) {
 				if(claimType == playerData.getRawClaimingMode())
@@ -89,9 +91,14 @@ public class PlayerClaimActionRequestHandler {
 			}
 		}
 		UUID claimPlayerId = contextPlayerId;
-		manager.getPermissionHandler().ensureAdminModeStatusPermission(player, playerData);
 		if(claimType.getForcedUUIDGetter() != null)
 			claimPlayerId = claimType.getForcedUUIDGetter().apply(claimPlayerId, manager);
+		if(claimPlayerId == null){//admin mode skipped the permission checker, e.g. not in a party
+			manager.getClaimsManagerSynchronizer().syncToPlayerClaimActionResult(
+					new AreaClaimResult(Set.of(ClaimResult.Type.NOT_IN_PARTY), new HashSet<>(), request.getDimension(), request.getLeft(), request.getTop(), request.getRight(), request.getBottom()),
+					player);
+			return;
+		}
 		IPlayerConfig playerConfig = serverData.getPlayerConfigManager().getLoadedConfig(contextPlayerId);
 		IPlayerConfig claimConfig = claimType.getClaimConfigGetter().apply(playerConfig);
 		IPlayerConfig usedSubConfig = impersonating ?

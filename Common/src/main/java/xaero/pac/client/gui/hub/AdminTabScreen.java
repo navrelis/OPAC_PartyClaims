@@ -31,9 +31,12 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import org.lwjgl.glfw.GLFW;
+import xaero.pac.OpenPartiesAndClaims;
+import xaero.pac.client.command.util.CommandUtil;
 import xaero.pac.client.gui.party.PartyRules;
 import xaero.pac.client.teamclaims.TeamClaimsClientData;
 import xaero.pac.client.teamclaims.TeamClaimsClientRequests;
+import xaero.pac.common.server.claims.command.ClaimsCommandRegister;
 import xaero.pac.common.packet.teamclaims.AdminConfigEntry;
 import xaero.pac.common.packet.teamclaims.AdminPlayerBonus;
 import xaero.pac.common.packet.teamclaims.AdminPlayerData;
@@ -75,6 +78,11 @@ public class AdminTabScreen extends HubTabScreen {
 	private static final Component TEAM_FILTER_HINT = Component.translatable("gui.xaero_pac_hub_admin_team_filter_hint");
 	private static final Component TOO_SMALL = Component.translatable("gui.xaero_pac_hub_admin_too_small");
 	private static final Component PLAYER_HINT = Component.translatable("gui.xaero_pac_hub_admin_player_hint");
+	private static final Component ACT_AS_BUTTON = Component.translatable("gui.xaero_pac_hub_admin_act_as");
+	private static final Component ACT_AS_STOP = Component.translatable("gui.xaero_pac_hub_admin_act_as_stop");
+	private static final Component ACT_AS_HINT = Component.translatable("gui.xaero_pac_hub_admin_act_as_hint");
+	private static final Tooltip ACT_AS_TOOLTIP = Tooltip.create(Component.translatable("gui.xaero_pac_hub_admin_act_as_tooltip"));
+	private static final Tooltip ADMIN_MODE_TOOLTIP = Tooltip.create(Component.translatable("gui.xaero_pac_hub_admin_mode_tooltip"));
 	private static final Tooltip REFRESH_TOOLTIP = Tooltip.create(Component.translatable("gui.xaero_pac_hub_admin_refresh_tooltip"));
 	private static final Tooltip LOOK_UP_TOOLTIP = Tooltip.create(Component.translatable("gui.xaero_pac_hub_admin_lookup_tooltip"));
 	private static final Tooltip CYCLE_TOOLTIP = Tooltip.create(Component.translatable("gui.xaero_pac_hub_admin_cycle_tooltip"));
@@ -130,7 +138,8 @@ public class AdminTabScreen extends HubTabScreen {
 		OPAC("gui.xaero_pac_hub_admin_section_opac", AdminConfigEntry.CONFIG_OPAC),
 		TEAM_CLAIMS("gui.xaero_pac_hub_admin_section_team_claims", AdminConfigEntry.CONFIG_TEAM_CLAIMS),
 		PLAYERS("gui.xaero_pac_hub_admin_section_players", null),
-		TEAMS("gui.xaero_pac_hub_admin_section_teams", null);
+		TEAMS("gui.xaero_pac_hub_admin_section_teams", null),
+		ACT_AS("gui.xaero_pac_hub_admin_section_act_as", null);
 
 		private final Component label;
 		@Nullable
@@ -207,6 +216,10 @@ public class AdminTabScreen extends HubTabScreen {
 
 	private static Section lastSection = Section.OPAC;
 	private static long lastConfigRequestMillis;
+	/**
+	 * The name typed for the last "Act as", for showing an offline player that the client has no profile of.
+	 */
+	private static String lastActAsName = "";
 
 	private Section section = lastSection;
 	private String filterText = "";
@@ -249,6 +262,10 @@ public class AdminTabScreen extends HubTabScreen {
 	private boolean draggingScrollbar;
 	private EditBox filterBox;
 	private EditBox playerBox;
+	private EditBox actAsBox;
+	private Button adminModeButton;
+	private Button actAsButton;
+	private Button stopButton;
 	private Button refreshButton;
 	private Button lookUpButton;
 	private Component emptyMessage = Component.empty();
@@ -278,6 +295,10 @@ public class AdminTabScreen extends HubTabScreen {
 		displayedSuggestionFilter = null;
 		filterBox = null;
 		playerBox = null;
+		actAsBox = null;
+		adminModeButton = null;
+		actAsButton = null;
+		stopButton = null;
 		refreshButton = null;
 		lookUpButton = null;
 		draggingScrollbar = false;
@@ -299,6 +320,9 @@ public class AdminTabScreen extends HubTabScreen {
 			y += buttonHeight + BUTTON_GAP;
 			suggestionTop = y;
 			y += SUGGESTION_HEIGHT + 4;
+		} else if(section == Section.ACT_AS) {
+			initActAsHeader(y);
+			y += buttonHeight * 2 + BUTTON_GAP + 4;
 		} else {
 			initFilterHeader(y);
 			y += buttonHeight + 4;
@@ -361,7 +385,72 @@ public class AdminTabScreen extends HubTabScreen {
 		updateWidgets();
 	}
 
+	// [Team Claims] claims admin mode and acting as a player: the buttons run the /oclaims commands, the server checks them
+	private void initActAsHeader(int y) {
+		adminModeButton = addRenderableWidget(Button.builder(getAdminModeLabel(), b -> runClaimsCommand("admin-mode"))
+				.tooltip(ADMIN_MODE_TOOLTIP).bounds(listLeft, y, Math.min(listWidth, 220), buttonHeight).build());
+		y += buttonHeight + BUTTON_GAP;
+		int actWidth = Math.min(70, Math.max(44, font.width(ACT_AS_BUTTON) + 14));
+		int stopWidth = Math.min(60, Math.max(36, font.width(ACT_AS_STOP) + 14));
+		int boxWidth = Math.max(30, Math.min(150, listWidth - actWidth - stopWidth - BUTTON_GAP * 2));
+		actAsBox = new EnterBox(font, listLeft, y, boxWidth, buttonHeight, ACT_AS_HINT, this::actAs);
+		actAsBox.setMaxLength(16);
+		actAsBox.setHint(ACT_AS_HINT);
+		actAsBox.setValue(filterText);
+		actAsBox.setResponder(text -> {
+			filterText = text;
+			updateWidgets();
+		});
+		addRenderableWidget(actAsBox);
+		actAsButton = addRenderableWidget(Button.builder(ACT_AS_BUTTON, b -> actAs()).tooltip(ACT_AS_TOOLTIP)
+				.bounds(listLeft + boxWidth + BUTTON_GAP, y, actWidth, buttonHeight).build());
+		stopButton = addRenderableWidget(Button.builder(ACT_AS_STOP, b -> runClaimsCommand("impersonate"))
+				.bounds(listLeft + boxWidth + actWidth + BUTTON_GAP * 2, y, stopWidth, buttonHeight).build());
+		updateWidgets();
+	}
+
+	private static boolean isClaimsAdminMode() {
+		return OpenPartiesAndClaims.INSTANCE.getClientDataInternal().getClaimsManager().isAdminMode();
+	}
+
+	@Nullable
+	private static UUID getActingAsId() {
+		return OpenPartiesAndClaims.INSTANCE.getClientDataInternal().getClaimsManager().getPlayerImpersonationInfo().getPlayerId();
+	}
+
+	private Component getAdminModeLabel() {
+		return Component.translatable("gui.xaero_pac_hub_admin_mode", isClaimsAdminMode() ? ON : OFF);
+	}
+
+	private String getActingAsName() {
+		UUID id = getActingAsId();
+		if(id == null)
+			return null;
+		ClientPacketListener connection = minecraft.getConnection();
+		PlayerInfo info = connection == null ? null : connection.getPlayerInfo(id);
+		if(info != null)
+			return info.getProfile().getName();
+		return lastActAsName.isEmpty() ? id.toString() : lastActAsName;
+	}
+
+	private void runClaimsCommand(String arguments) {
+		CommandUtil.sendCommand(minecraft, ClaimsCommandRegister.COMMAND_PREFIX + " " + arguments);
+	}
+
+	private void actAs() {
+		String name = actAsBox.getValue().trim();
+		if(name.isEmpty() || name.indexOf(' ') >= 0)
+			return;
+		String current = getActingAsName();
+		if(current != null && current.equalsIgnoreCase(name))
+			return;//the command would toggle it off
+		lastActAsName = name;
+		runClaimsCommand("impersonate " + name);
+	}
+
 	private void updateWidgets() {
+		if(actAsButton != null && actAsBox != null)
+			actAsButton.active = !actAsBox.getValue().trim().isEmpty();
 		if(lookUpButton != null && playerBox != null)
 			lookUpButton.active = !playerBox.getValue().trim().isEmpty();
 	}
@@ -452,6 +541,8 @@ public class AdminTabScreen extends HubTabScreen {
 			buildConfigRows();
 		else if(section == Section.PLAYERS)
 			buildPlayerRows();
+		else if(section == Section.ACT_AS)
+			emptyMessage = Component.empty();
 		else
 			buildTeamRows();
 		for(ListRow row : rows)
@@ -941,6 +1032,10 @@ public class AdminTabScreen extends HubTabScreen {
 			onDataChanged();
 		}
 		refreshSuggestions();
+		if(adminModeButton != null) {
+			adminModeButton.setMessage(getAdminModeLabel());
+			stopButton.active = getActingAsId() != null;
+		}
 	}
 
 	private void onDataChanged() {
@@ -1045,6 +1140,11 @@ public class AdminTabScreen extends HubTabScreen {
 					guiGraphics.drawCenteredString(font, line, listLeft + listWidth / 2, listTop + Math.min(8, listHeight - font.lineHeight - 1), VALUE_COLOR);
 					break;
 				}
+		}
+		if(section == Section.ACT_AS) {
+			String actingAs = getActingAsName();
+			Component acting = Component.translatable("gui.xaero_pac_hub_admin_acting_as", actingAs == null ? Component.translatable("gui.xaero_pac_hub_admin_acting_as_none") : Component.literal(actingAs).withStyle(ChatFormatting.GREEN));
+			guiGraphics.drawString(font, font.plainSubstrByWidth(acting.getString(), listWidth), listLeft, listTop + 3, TEXT_COLOR);
 		}
 		if(filterBox != null && section.isConfig() && getData().hasConfigs())
 			renderCount(guiGraphics);
