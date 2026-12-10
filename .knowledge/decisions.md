@@ -66,3 +66,4 @@
 - 2026-12-05 Party members can't hurt each other except in an accepted duel (user picked duel option; this block is new behaviour, server config to turn it off).
 - 2026-12-10 v1.7.2: admin mode becomes one switch: either admin-mode command turns on both claims and parties admin mode (user expected /oparties admin-mode to lift claim protection); task to Sonnet since the cause is known.
 - 2026-12-10 v1.7.2: user dropped the one-switch fix (/oclaims admin-mode is enough); keep act-as-player + no limits in admin mode. First worker stopped, WIP discarded.
+- 2026-12-10 v1.7.2: PvP fix to Opus: unclear bug (switch has no effect on the live server, duel vs friendly fire), several interacting damage checks; no version/docs edits there (oclaims-admin owns them).
