@@ -110,4 +110,9 @@ public class TeamClaimsPvpTest implements FabricGameTest {
     public void duelOverridesScoreboardTeam(GameTestHelper helper) {
         TeamClaimsPvpTestCases.duelOverridesScoreboardTeam(helper);
     }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void serverPvpPropertyOverride(GameTestHelper helper) {
+        TeamClaimsPvpTestCases.serverPvpPropertyOverride(helper);
+    }
 }

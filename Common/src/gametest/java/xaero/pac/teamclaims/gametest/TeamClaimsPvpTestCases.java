@@ -795,4 +795,39 @@ public final class TeamClaimsPvpTestCases {
             }
         });
     }
+
+    /**
+     * With pvp=false in server.properties, {@code pvpOverridesServerProperty} on lets the switch, the party rule and
+     * duels decide alone; off, nobody can hurt anybody, duelists included.
+     */
+    public static void serverPvpPropertyOverride(GameTestHelper helper) {
+        Setup s = new Setup(helper, true, "PvpSpA", "PvpSpB", "PvpSpC");
+        boolean serverPvp = s.server.isPvpAllowed();
+        s.now(() -> {
+            try {
+                s.server.setPvpAllowed(false);
+                ServerPlayer a = s.p(0).player, b = s.p(1).player, c = s.p(2).player;
+                for (TestPlayer p : s.players) s.pvp.setPvp(p.id(), true);
+                s.set(TeamClaimsServerConfig.CONFIG.partyMemberDamage, false);
+                s.set(TeamClaimsServerConfig.CONFIG.pvpOverridesServerProperty, true);
+                helper.assertTrue(hurts(melee(a), c) && hurts(melee(c), a) && hurts(arrow(a), c),
+                        "expected players with PvP on to hurt each other despite pvp=false");
+                helper.assertTrue(!hurts(melee(a), b), "expected party members to stay protected");
+                s.pvp.setPvp(c.getUUID(), false);
+                helper.assertTrue(!hurts(melee(a), c) && !hurts(melee(c), a) && !hurts(arrow(a), c),
+                        "expected a player with PvP off to stay protected");
+                startDuel(s, s.p(0), s.p(1));
+                helper.assertTrue(hurts(melee(a), b) && hurts(melee(b), a) && hurts(arrow(b), a),
+                        "expected the duel to work despite pvp=false");
+                s.pvp.setPvp(c.getUUID(), true);
+                s.set(TeamClaimsServerConfig.CONFIG.pvpOverridesServerProperty, false);
+                helper.assertTrue(!hurts(melee(a), c) && !hurts(melee(c), a) && !hurts(arrow(a), c),
+                        "expected pvp=false to block everybody with the option off");
+                helper.assertTrue(!hurts(melee(a), b) && !hurts(melee(b), a) && !hurts(arrow(b), a),
+                        "expected pvp=false to block the duel with the option off");
+            } finally {
+                s.server.setPvpAllowed(serverPvp);
+            }
+        });
+    }
 }

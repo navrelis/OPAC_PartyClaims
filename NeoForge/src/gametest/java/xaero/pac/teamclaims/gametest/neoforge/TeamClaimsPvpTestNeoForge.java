@@ -116,4 +116,9 @@ public final class TeamClaimsPvpTestNeoForge {
     public static void duelOverridesScoreboardTeam(GameTestHelper helper) {
         TeamClaimsPvpTestCases.duelOverridesScoreboardTeam(helper);
     }
+
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void serverPvpPropertyOverride(GameTestHelper helper) {
+        TeamClaimsPvpTestCases.serverPvpPropertyOverride(helper);
+    }
 }

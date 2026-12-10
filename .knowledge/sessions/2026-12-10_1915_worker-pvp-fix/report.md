@@ -30,3 +30,16 @@ FTB variants "All 247"; save compat Fabric/NeoForge "All 4".
 - Not testable here: actual dedicated server with real clients; another mod's `/pvp` command clash (none found in the
   Nytheria client pack, server mod list unknown).
 - No background tasks started.
+
+## Task 2: override server.properties pvp=false (commit d6c10413, merged fix/admin-mode d3409f7b first)
+- New server option `pvpOverridesServerProperty` (default true) in TeamClaimsServerConfig after pvpToggleAllowed.
+- `MixinServerPlayer` (common): `@Redirect` of `isPvpAllowed()` inside `ServerPlayer.canHarmPlayer` ->
+  `PvpRules.isServerPvpAllowed` (true when the option is on and Team Claims is active). `[Team Claims]` marked.
+- Gametest `serverPvpPropertyOverride` (server pvp=false): option on -> PvP-on pair hurts (melee, arrow), PvP off and
+  party member protected, duel works; option off -> nobody, duel included.
+- README (Updating, PvP section bullet, 1.7.2 changelog) and ExportedJars/v1.7.2/CURSEFORGE.md (1.7.2 lines) updated.
+- Evidence: build exit 0; runBootTest / runTeamClaimsGameTest "All 218 required tests passed"; FTB variants "All 252";
+  save compat Fabric/NeoForge "All 4".
+- Open: no lang keys added — the Admin config view names options by humanising the toml key ("Pvp overrides server
+  property"); the other PvP options have no lang keys either. CURSEFORGE.md line 491 misses a newline before
+  "New in 1.7.2:" (not mine, left). The option is read live, no restart needed.
