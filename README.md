@@ -11,7 +11,8 @@ installed next to it. Install it on the server and on every client. FTB Teams is
 ## Updating from 1.7.x
 
 Version 1.7.2 changes only claims admin mode (`/oclaims admin-mode`) and adds an **Act as** section to the Admin page of
-the hub. No config, save or network change (7001); see "Claims admin mode". Updating from 1.7.0 or 1.7.1 needs nothing
+the hub, and lets the PvP switch work with pvp=false in server.properties (new server option `pvpOverridesServerProperty`,
+default true). No save or network change (7001); see "Claims admin mode". Updating from 1.7.0 or 1.7.1 needs nothing
 else; update the server and the clients together to get the new buttons.
 
 ## Updating from 1.6.x
@@ -343,6 +344,8 @@ party. A running duel between the two overrides both rules for that pair. Allies
   and has `duelRequestTimeoutSeconds` (60 by default) to answer; `/pvp duel cancel` withdraws it. While the duel runs,
   the two can hurt each other whatever their switches and the party rule say. It ends when one of them dies, leaves the
   server, is no longer in the same party as the other, runs `/pvp duel cancel`, or when the server stops.
+* **server.properties:** with `pvpOverridesServerProperty = true` (default) the switch, the party rule and duels decide
+  alone, even with `pvp=false` in server.properties. Set it to `false` to let `pvp=false` turn off all PvP, duels included.
 * **Admins** (permission level 2) set the switch of any player, also offline, with `/pvp set <player> on|off`; an online
   player is told.
 
@@ -915,9 +918,9 @@ All of it exists only with `-PtwoPlayerTest`; without the property there is no s
   area requests and while acting as another player.
 * **Act as section** on the Admin page of the hub: admin mode button, player name box with **Act as** (offline players
   known to the server work) and **Stop**, and a status line. English and German.
-* Duels now override claim protection and scoreboard-team friendly fire between the two duelists; server.properties pvp=false still turns off all PvP.
+* Duels now override claim protection and scoreboard-team friendly fire between the two duelists. The PvP switch and duels now also work with pvp=false in server.properties: new server option pvpOverridesServerProperty (default true); set it to false to let pvp=false turn off all PvP again.
 * New gametests for admin mode access, a non-op using admin mode, acting as an offline player and the team budget,
-  run on both loaders. No config, save or network change.
+  run on both loaders. New server option `pvpOverridesServerProperty`; no save or network change.
 
 ### 1.7.0
 

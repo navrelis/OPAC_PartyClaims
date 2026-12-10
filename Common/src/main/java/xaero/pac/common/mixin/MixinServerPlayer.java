@@ -60,4 +60,10 @@ public class MixinServerPlayer implements IOpenPACServerPlayer {
 		xaero.pac.teamclaims.pvp.PvpRules.onPlayerDeath((ServerPlayer)(Object)this);
 	}
 
+	//[Team Claims] the PvP switch can override pvp=false in server.properties (option pvpOverridesServerProperty)
+	@org.spongepowered.asm.mixin.injection.Redirect(method = "canHarmPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;isPvpAllowed()Z"))
+	public boolean onCanHarmPlayerIsPvpAllowed(ServerPlayer player) {
+		return xaero.pac.teamclaims.pvp.PvpRules.isServerPvpAllowed(player.getServer().isPvpAllowed());
+	}
+
 }
