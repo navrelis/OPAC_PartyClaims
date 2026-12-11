@@ -67,3 +67,5 @@
 - 2026-12-10 v1.7.2: admin mode becomes one switch: either admin-mode command turns on both claims and parties admin mode (user expected /oparties admin-mode to lift claim protection); task to Sonnet since the cause is known.
 - 2026-12-10 v1.7.2: user dropped the one-switch fix (/oclaims admin-mode is enough); keep act-as-player + no limits in admin mode. First worker stopped, WIP discarded.
 - 2026-12-10 v1.7.2: PvP fix to Opus: unclear bug (switch has no effect on the live server, duel vs friendly fire), several interacting damage checks; no version/docs edits there (oclaims-admin owns them).
+- 2026-12-10 v1.7.2: NeoForge gametest failures in the main checkout came from a stale pre-1.6 run config (NeoForge/runs/teamClaimsGameTest/config), deleted; regenerates.
+- 2026-12-10 v1.7.2: user left pvp=false handling to the lead: the mod's switch is the PvP authority by default (new server option, default true, ignores server.properties pvp=false); false restores vanilla. Reason: the owner expects /pvp on to work; admins keep an off switch via the option or /pvp defaults.

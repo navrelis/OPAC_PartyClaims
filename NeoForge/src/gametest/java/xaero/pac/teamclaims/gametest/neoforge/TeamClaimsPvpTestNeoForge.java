@@ -101,4 +101,24 @@ public final class TeamClaimsPvpTestNeoForge {
     public static void claimProtectedHitStartsNoCooldown(GameTestHelper helper) {
         TeamClaimsPvpTestCases.claimProtectedHitStartsNoCooldown(helper);
     }
+
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void realDamageFollowsSwitch(GameTestHelper helper) {
+        TeamClaimsPvpTestCases.realDamageFollowsSwitch(helper);
+    }
+
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void duelOverridesClaimProtection(GameTestHelper helper) {
+        TeamClaimsPvpTestCases.duelOverridesClaimProtection(helper);
+    }
+
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void duelOverridesScoreboardTeam(GameTestHelper helper) {
+        TeamClaimsPvpTestCases.duelOverridesScoreboardTeam(helper);
+    }
+
+    @GameTest(template = TeamClaimsGameTestMod.EMPTY_STRUCTURE)
+    public static void serverPvpPropertyOverride(GameTestHelper helper) {
+        TeamClaimsPvpTestCases.serverPvpPropertyOverride(helper);
+    }
 }

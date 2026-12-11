@@ -44,6 +44,27 @@ public final class PvpRules {
                 && manager.areInSameParty(attacker.getUUID(), victim.getUUID());
     }
 
+    /**
+     * Whether {@code source} acts for a player (directly, or as their projectile, cloud or pet) who is in a duel with
+     * the player {@code target}. Such a pair can hurt each other past OPAC's claim protection and vanilla team friendly
+     * fire ({@code [Team Claims]} hooks in {@code ChunkProtection.onEntityInteraction} and {@code MixinPlayer}).
+     */
+    public static boolean isDuel(@Nullable Entity source, Entity target) {
+        PvpManager manager = TeamClaimsCommon.getPvpManager();
+        if (manager == null || !(target instanceof ServerPlayer victim)) return false;
+        ServerPlayer attacker = resolvePlayer(source);
+        return attacker != null && manager.isInDuel(attacker.getUUID(), victim.getUUID());
+    }
+
+    /**
+     * [Team Claims] hook of the server PvP check in {@code ServerPlayer.canHarmPlayer} on both loaders: with
+     * {@code pvpOverridesServerProperty} on, pvp=false in server.properties is ignored and only these rules decide.
+     */
+    public static boolean isServerPvpAllowed(boolean serverProperty) {
+        return serverProperty || TeamClaimsCommon.getPvpManager() != null
+                && TeamClaimsServerConfig.CONFIG.pvpOverridesServerProperty.get();
+    }
+
     /** The player an entity acts for: the player itself, the owner of a projectile, cloud or tamed animal, or null. */
     @Nullable
     public static ServerPlayer resolvePlayer(@Nullable Entity entity) {

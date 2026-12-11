@@ -95,4 +95,24 @@ public class TeamClaimsPvpTest implements FabricGameTest {
     public void claimProtectedHitStartsNoCooldown(GameTestHelper helper) {
         TeamClaimsPvpTestCases.claimProtectedHitStartsNoCooldown(helper);
     }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void realDamageFollowsSwitch(GameTestHelper helper) {
+        TeamClaimsPvpTestCases.realDamageFollowsSwitch(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void duelOverridesClaimProtection(GameTestHelper helper) {
+        TeamClaimsPvpTestCases.duelOverridesClaimProtection(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void duelOverridesScoreboardTeam(GameTestHelper helper) {
+        TeamClaimsPvpTestCases.duelOverridesScoreboardTeam(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void serverPvpPropertyOverride(GameTestHelper helper) {
+        TeamClaimsPvpTestCases.serverPvpPropertyOverride(helper);
+    }
 }

@@ -52,6 +52,7 @@ public class TeamClaimsServerConfig {
     public final ModConfigSpec.BooleanValue pvpDefaultEnabled;
     public final ModConfigSpec.BooleanValue pvpToggleAllowed;
     public final ModConfigSpec.IntValue pvpToggleCombatCooldownSeconds;
+    public final ModConfigSpec.BooleanValue pvpOverridesServerProperty;
     public final ModConfigSpec.BooleanValue partyMemberDamage;
     public final ModConfigSpec.IntValue duelRequestTimeoutSeconds;
 
@@ -175,6 +176,12 @@ public class TeamClaimsServerConfig {
                         When false, every player keeps the state an admin set with /pvp set <player> on|off, or pvpDefaultEnabled,
                         and the join reminder about /pvp is not shown.""")
                 .define("pvpToggleAllowed", true);
+
+        pvpOverridesServerProperty = builder
+                .comment("""
+                        Whether the PvP switch, the party rule and duels decide alone, even when server.properties has pvp=false.
+                        When false, pvp=false in server.properties stops all damage between players, duels included.""")
+                .define("pvpOverridesServerProperty", true);
 
         pvpToggleCombatCooldownSeconds = builder
                 .comment("""
